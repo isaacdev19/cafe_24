@@ -43,3 +43,12 @@ Los pedidos se guardan como archivos JSON en `cafe24-privado/pedidos/` y el regi
 
 ## Publicación
 Hostinger toma la rama `main` del repositorio y la publica en `public_html`.
+
+## Sitio de prueba
+
+- `prueba.cafe24.com.co` publica la rama `prueba`; `cafe24.com.co` publica la rama `main`.
+- Flujo: cambios → rama `prueba` → revisión en el sitio de prueba → pasar a `main` → publicar la oficial.
+- En el sitio de prueba aparece una franja amarilla "Sitio de prueba" y se envía `noindex` a los buscadores.
+- Configuración privada del sitio de prueba (fuera de la carpeta pública, nunca en el repositorio):
+  `/home/<usuario>/domains/prueba.cafe24.com.co/cafe24-privado/config.php`, con credenciales de prueba de
+  Mercado Pago, `'sitio' => 'https://prueba.cafe24.com.co'` y `'permitir_vista_previa' => true`.
