@@ -132,6 +132,7 @@
     var grid = $("[data-products]"); if (!grid) return;
     var items = state.products.filter(function (p) { return state.filter === "all" || p.categoria === state.filter; });
     grid.innerHTML = items.map(cardHTML).join("");
+    grid.classList.toggle("is-single", items.length === 1);
     $$(".card", grid).forEach(function (card) {
       var p = findProduct(card.getAttribute("data-product"));
       updateCard(card, p);
@@ -198,7 +199,7 @@
     title.textContent = state.step === "datos" ? "Datos de envío" : "Tu carrito";
 
     if (!lines.length) {
-      body.innerHTML = '<div class="cart-empty"><img src="assets/img/emblema.svg" alt="" width="72" height="72"><p>Tu carrito está vacío.</p><a class="btn btn--outline btn--sm" href="#tienda" data-close-cart>Ver cafés</a></div>';
+      body.innerHTML = '<div class="cart-empty"><img src="assets/img/emblema.svg" alt="" width="72" height="72"><p>Tu carrito está vacío.</p><a class="btn btn--outline btn--sm" href="#tienda" data-close-cart>Ver café</a></div>';
       bindClose(body);
     } else {
       body.innerHTML = lines.map(function (l) {
