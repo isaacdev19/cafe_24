@@ -15,6 +15,8 @@ $body = is_array($body) ? $body : [];
 $type = (string) ($_GET['type'] ?? $body['type'] ?? '');
 $dataId = (string) ($_GET['data_id'] ?? ($body['data']['id'] ?? ''));
 
+c24_log('webhook recibido: type=' . ($type !== '' ? $type : '-') . ' id=' . ($dataId !== '' ? substr($dataId, 0, 64) : '-') . ' action=' . substr((string) ($body['action'] ?? '-'), 0, 40));
+
 if ($type !== 'order' || $dataId === '') {
     c24_json(200, ['ok' => true, 'ignorado' => true]);
 }
