@@ -140,8 +140,9 @@ c24_order_save($order);
 
 /* ---------- Order de Mercado Pago (Checkout Pro vía API de Orders) ---------- */
 $site = rtrim($cfg['sitio'], '/');
+// Pesos colombianos: Mercado Pago exige montos enteros, sin decimales (ej. "38000").
 $amount = static function (int $v): string {
-    return number_format($v, 2, '.', '');
+    return (string) $v;
 };
 $mpItems = [];
 foreach ($items as $it) {
