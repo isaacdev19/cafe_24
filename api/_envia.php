@@ -107,7 +107,9 @@ function c24_envia_transportadoras(): array
     if (!empty($cfg['envia_transportadoras'])) {
         return array_values($cfg['envia_transportadoras']);
     }
-    if ($hit = c24_cache_get('transportadoras', 86400)) {
+    // La lista depende del ambiente (pruebas o producción) y de la clave: se guarda aparte para cada uno.
+    $cacheKey = 'transportadoras_' . substr(hash('sha256', $cfg['envia_queries_base'] . '|' . $cfg['envia_token']), 0, 12);
+    if ($hit = c24_cache_get($cacheKey, 86400)) {
         return $hit;
     }
     try {
@@ -124,7 +126,7 @@ function c24_envia_transportadoras(): array
     }
     $names = array_values(array_unique($names));
     if ($names) {
-        c24_cache_set('transportadoras', $names);
+        c24_cache_set($cacheKey, $names);
     }
     return $names;
 }
