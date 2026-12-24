@@ -123,6 +123,10 @@
   }
   function totals(lines) {
     var subtotal = lines.reduce(function (s, l) { return s + priceOf(findProduct(l.producto), l.presentacion) * l.cantidad; }, 0);
+    if (PAGE === "checkout" && ship.mode === "envia") {
+      var opt = selectedShip();
+      return { subtotal: subtotal, envio: opt ? opt.precio : 0, porConfirmar: false, pendiente: !opt, total: subtotal + (opt ? opt.precio : 0), texto: "" };
+    }
     var env = (state.catalog && state.catalog.envio) || {};
     var porConfirmar = !!env.por_confirmar;
     var envio = porConfirmar ? 0 : (env.costo || 0);
@@ -264,7 +268,105 @@
   function bindClose(root) { $$("[data-close-cart]", root).forEach(function (b) { b.addEventListener("click", closeCart); }); }
 
   /* ================= Página: checkout ================= */
-  var FIELD_LABELS = { nombre: "nombre completo", email: "correo", telefono: "celular", ciudad: "ciudad", direccion: "dirección" };
+  var FIELD_LABELS = { nombre: "nombre completo", email: "correo", telefono: "celular", documento: "cédula o NIT", departamento: "departamento", ciudad: "ciudad", barrio: "barrio", direccion: "dirección" };
+
+  /* ---------- Envíos (Envia.com) ---------- */
+  // mode: "desconocido" hasta la primera cotización; "envia" si el servidor cotiza; "fijo" si no hay integración.
+  var ship = { mode: "desconocido", key: "", options: [], selected: "", loading: false, seq: 0, timer: null };
+  function selectedShip() {
+    return ship.options.filter(function (o) { return o.id === ship.selected; })[0] || null;
+  }
+  function shipKey(dep, city, lines) {
+    return dep + "|" + city.toLowerCase() + "|" + lines.map(function (l) { return l.producto + ":" + l.presentacion + ":" + l.cantidad; }).sort().join(",");
+  }
+  function shipBox(html) { var b = $("[data-ship-box]"); if (b) b.innerHTML = html; }
+  function renderShipOptions(data) {
+    if (!ship.options.length) {
+      shipBox('<p class="ship__msg">' + esc(data && data.mensaje || "No hay opciones de envío para esa ciudad.") + "</p>");
+      return;
+    }
+    shipBox((data && data.ciudad ? '<p class="ship__city">Envío a <strong>' + esc(titleCase(data.ciudad)) + "</strong></p>" : "") +
+      '<div class="ship__list" role="radiogroup" aria-label="Opciones de envío">' +
+      ship.options.map(function (o) {
+        return '<label class="ship__opt' + (o.id === ship.selected ? " is-selected" : "") + '">' +
+          '<input type="radio" name="envio_opcion" value="' + esc(o.id) + '"' + (o.id === ship.selected ? " checked" : "") + ">" +
+          '<span class="ship__info"><strong>' + esc(o.transportadora) + "</strong>" +
+          (o.etiqueta ? ' <em class="ship__tag">' + esc(o.etiqueta) + "</em>" : "") +
+          '<small>' + esc([o.servicio, o.dias].filter(Boolean).join(" · ")) + "</small></span>" +
+          '<span class="ship__price">' + money(o.precio) + "</span></label>";
+      }).join("") + "</div>");
+    $$("[data-ship-box] input[type=radio]").forEach(function (r) {
+      r.addEventListener("change", function () {
+        ship.selected = r.value;
+        $$("[data-ship-box] .ship__opt").forEach(function (l) { l.classList.toggle("is-selected", l.contains(r)); });
+        renderCheckout();
+      });
+    });
+  }
+  function titleCase(s) { return String(s).toLowerCase().replace(/(^|\s)\S/g, function (m) { return m.toUpperCase(); }); }
+  function quoteShipping(force) {
+    var form = $("[data-checkout-form]");
+    if (!form) return;
+    var dep = form.elements.departamento.value, city = form.elements.ciudad.value.trim(), lines = validLines();
+    if (ship.mode === "fijo" || !lines.length) return;
+    if (!dep || city.length < 2) {
+      if (ship.key !== "" || ship.options.length) {
+        ship.options = []; ship.selected = ""; ship.key = "";
+        shipBox('<p class="ship__hint">Elige el departamento y escribe la ciudad para ver las transportadoras y precios.</p>');
+        renderCheckout();
+      }
+      return;
+    }
+    var key = shipKey(dep, city, lines);
+    if (!force && key === ship.key) return;
+    ship.key = key;
+    var prev = selectedShip(), mySeq = ++ship.seq;
+    ship.loading = true; ship.options = []; ship.selected = "";
+    shipBox('<p class="ship__loading"><span class="spinner" aria-hidden="true"></span>Buscando transportadoras y precios…</p>');
+    renderCheckout();
+    fetch(CFG.shippingUrl || "/api/cotizar-envio.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ departamento: dep, ciudad: city, items: lines })
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (mySeq !== ship.seq) return;
+        ship.loading = false;
+        var d = res.d || {};
+        if (res.ok && d.disponible === false) {
+          ship.mode = "fijo";
+          var panel = $("[data-ship-panel]"); if (panel) panel.hidden = true;
+          var n = $("[data-pay-num]"); if (n) n.textContent = "3";
+          renderCheckout();
+          return;
+        }
+        ship.mode = "envia";
+        if (!res.ok) {
+          ship.key = "";
+          shipBox('<p class="ship__msg is-error">' + esc(d.mensaje || "No pudimos cotizar el envío. Revisa la ciudad e intenta de nuevo.") + "</p>");
+          if (d.error === "ciudad") form.elements.ciudad.classList.add("is-invalid");
+          renderCheckout();
+          return;
+        }
+        form.elements.ciudad.classList.remove("is-invalid");
+        ship.options = d.opciones || [];
+        // Conserva la transportadora que el cliente ya había elegido, si sigue disponible.
+        var same = prev && ship.options.filter(function (o) { return o.transportadora === prev.transportadora && o.servicio === prev.servicio; })[0];
+        ship.selected = same ? same.id : (ship.options[0] ? ship.options[0].id : "");
+        renderShipOptions(d);
+        renderCheckout();
+      })
+      .catch(function () {
+        if (mySeq !== ship.seq) return;
+        ship.loading = false; ship.key = "";
+        shipBox('<p class="ship__msg is-error">No pudimos conectar para cotizar el envío. Revisa tu conexión.</p>');
+        renderCheckout();
+      });
+  }
+  function scheduleQuote(delay) {
+    clearTimeout(ship.timer);
+    ship.timer = setTimeout(function () { quoteShipping(false); }, delay == null ? 600 : delay);
+  }
 
   function renderCheckout() {
     var lines = validLines();
@@ -277,11 +379,13 @@
     bindLines(box);
     var t = totals(lines);
     $("[data-cart-subtotal]").textContent = money(t.subtotal);
-    $("[data-cart-shipping]").textContent = t.porConfirmar ? "Por confirmar" : (t.envio === 0 ? "Gratis" : money(t.envio));
+    $("[data-cart-shipping]").textContent = t.pendiente ? (ship.loading ? "Cotizando…" : "Por elegir") : (t.porConfirmar ? "Por confirmar" : (t.envio === 0 ? "Gratis" : money(t.envio)));
     $("[data-cart-total]").textContent = money(t.total);
     var note = $("[data-shipping-note]");
-    note.textContent = t.porConfirmar ? t.texto : "";
-    note.hidden = !t.porConfirmar;
+    var noteTxt = t.porConfirmar ? t.texto : (t.pendiente && !ship.loading ? "Elige el departamento y la ciudad para calcular el envío." : "");
+    note.textContent = noteTxt;
+    note.hidden = !noteTxt;
+    if (ship.mode !== "fijo") scheduleQuote(0);
   }
   function showError(msg) { var e = $("[data-checkout-error]"); e.textContent = msg; e.hidden = false; }
 
@@ -294,15 +398,20 @@
     var lines = validLines();
     if (!lines.length) { renderCheckout(); return; }
     var fd = new FormData(form), cliente = {};
-    ["nombre", "email", "telefono", "documento", "departamento", "ciudad", "direccion", "notas", "website"].forEach(function (k) { cliente[k] = (fd.get(k) || "").toString().trim(); });
-    try { sessionStorage.setItem("cafe24_datos", JSON.stringify({ nombre: cliente.nombre, email: cliente.email, telefono: cliente.telefono, departamento: cliente.departamento, ciudad: cliente.ciudad, direccion: cliente.direccion })); } catch (x) {}
+    ["nombre", "email", "telefono", "documento", "departamento", "ciudad", "barrio", "direccion", "notas", "website"].forEach(function (k) { cliente[k] = (fd.get(k) || "").toString().trim(); });
+    try { sessionStorage.setItem("cafe24_datos", JSON.stringify({ nombre: cliente.nombre, email: cliente.email, telefono: cliente.telefono, departamento: cliente.departamento, ciudad: cliente.ciudad, barrio: cliente.barrio, direccion: cliente.direccion })); } catch (x) {}
+    if (ship.mode === "envia" && !selectedShip()) {
+      showError(ship.loading ? "Espera un momento: estamos calculando el envío." : "Elige cómo quieres recibir tu pedido en la sección Envío.");
+      var sp = $("[data-ship-panel]"); if (sp) sp.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
 
     btn.disabled = true; btn.textContent = "Conectando con Mercado Pago…";
     try {
       var r = await fetch(CFG.checkoutUrl || "/api/crear-pago.php", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ items: lines, cliente: cliente, website: cliente.website })
+        body: JSON.stringify({ items: lines, cliente: cliente, website: cliente.website, envio_opcion: ship.selected || "" })
       });
       var data = await r.json().catch(function () { return {}; });
       if (r.ok && data.init_point) { window.location.href = data.init_point; return; }
@@ -311,6 +420,9 @@
         showError("Revisa estos datos: " + data.campos.map(function (c) { return FIELD_LABELS[c] || c; }).join(", ") + ".");
       } else if (data.error === "vista_previa") {
         showError(data.mensaje);
+      } else if (data.error === "envio") {
+        showError(data.mensaje || "Elige de nuevo la opción de envío.");
+        quoteShipping(true);
       } else if (data.error === "carrito") {
         showError("Algunos productos de tu carrito cambiaron. Revisa el resumen e intenta de nuevo.");
       } else {
@@ -351,8 +463,12 @@
     safe("menú", setupMenu);
     safe("animaciones", function () { initReveal(document); });
     if (PAGE === "checkout") {
-      $("[data-checkout-form]").addEventListener("submit", pay);
+      var cf = $("[data-checkout-form]");
+      cf.addEventListener("submit", pay);
       prefill();
+      cf.elements.departamento.addEventListener("change", function () { scheduleQuote(0); });
+      cf.elements.ciudad.addEventListener("input", function () { scheduleQuote(900); });
+      cf.elements.ciudad.addEventListener("change", function () { scheduleQuote(0); });
       if (/pedido=fallido/.test(location.search)) toast("Tu pago no se completó. Puedes intentarlo de nuevo.");
     } else {
       $$("[data-open-cart]").forEach(function (b) { b.addEventListener("click", openCart); });

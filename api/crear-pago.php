@@ -8,6 +8,7 @@
 
 declare(strict_types=1);
 require __DIR__ . '/_lib.php';
+require __DIR__ . '/_envia.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     c24_json(405, ['error' => 'Método no permitido']);
@@ -41,19 +42,18 @@ if ($cfg['mp_access_token'] === '') {
 
 /* ---------- Validar cliente ---------- */
 $c = is_array($input['cliente'] ?? null) ? $input['cliente'] : [];
-$clean = static function ($v, int $max): string {
-    $v = trim(preg_replace('/\s+/u', ' ', (string) $v));
-    return mb_substr($v, 0, $max);
-};
+$enviaActivo = c24_envia_activo();
+$depCode = strtoupper(c24_clean($c['departamento'] ?? '', 2));
 $cliente = [
-    'nombre'       => $clean($c['nombre'] ?? '', 80),
-    'email'        => $clean($c['email'] ?? '', 120),
+    'nombre'       => c24_clean($c['nombre'] ?? '', 80),
+    'email'        => c24_clean($c['email'] ?? '', 120),
     'telefono'     => preg_replace('/[^0-9+]/', '', (string) ($c['telefono'] ?? '')),
-    'documento'    => $clean($c['documento'] ?? '', 20),
-    'departamento' => $clean($c['departamento'] ?? '', 60),
-    'ciudad'       => $clean($c['ciudad'] ?? '', 60),
-    'direccion'    => $clean($c['direccion'] ?? '', 160),
-    'notas'        => $clean($c['notas'] ?? '', 300),
+    'documento'    => preg_replace('/[^0-9A-Za-z-]/', '', c24_clean($c['documento'] ?? '', 20)),
+    'departamento' => C24_DEPARTAMENTOS[$depCode] ?? c24_clean($c['departamento'] ?? '', 60),
+    'ciudad'       => c24_clean($c['ciudad'] ?? '', 60),
+    'barrio'       => c24_clean($c['barrio'] ?? '', 80),
+    'direccion'    => c24_clean($c['direccion'] ?? '', 160),
+    'notas'        => c24_clean($c['notas'] ?? '', 300),
 ];
 $errors = [];
 if (mb_strlen($cliente['nombre']) < 3) $errors[] = 'nombre';
@@ -61,67 +61,58 @@ if (!filter_var($cliente['email'], FILTER_VALIDATE_EMAIL)) $errors[] = 'email';
 if (strlen(preg_replace('/\D/', '', $cliente['telefono'])) < 7) $errors[] = 'telefono';
 if (mb_strlen($cliente['ciudad']) < 2) $errors[] = 'ciudad';
 if (mb_strlen($cliente['direccion']) < 5) $errors[] = 'direccion';
+if ($enviaActivo) {
+    if (!isset(C24_DEPARTAMENTOS[$depCode])) $errors[] = 'departamento';
+    if (strlen($cliente['documento']) < 5) $errors[] = 'documento';
+}
 if ($errors) {
     c24_json(422, ['error' => 'datos', 'campos' => $errors]);
 }
 
 /* ---------- Validar carrito contra el catálogo ---------- */
-$byId = [];
-foreach ($catalog['productos'] as $p) {
-    if (!empty($p['activo'])) {
-        $byId[$p['id']] = $p;
-    }
-}
-$rawItems = is_array($input['items'] ?? null) ? $input['items'] : [];
-if (!$rawItems || count($rawItems) > 30) {
+$cart = c24_validate_cart($catalog, $input['items'] ?? null);
+if (!$cart) {
     c24_json(422, ['error' => 'carrito']);
 }
-
-$items = [];
-$subtotal = 0;
-foreach ($rawItems as $ri) {
-    $p = $byId[(string) ($ri['producto'] ?? '')] ?? null;
-    $qty = (int) ($ri['cantidad'] ?? 0);
-    if (!$p || $qty < 1 || $qty > 20) {
-        c24_json(422, ['error' => 'carrito']);
-    }
-    $pres = null;
-    foreach ($p['presentaciones'] as $opt) {
-        if ($opt['nombre'] === ($ri['presentacion'] ?? null)) {
-            $pres = $opt;
-        }
-    }
-    $molienda = (string) ($ri['molienda'] ?? '');
-    $moliendas = $p['moliendas'] ?? [];
-    $moliendaOk = $moliendas ? in_array($molienda, $moliendas, true) : $molienda === '';
-    if (!$pres || !$moliendaOk) {
-        c24_json(422, ['error' => 'carrito']);
-    }
-    $price = (int) $pres['precio'];
-    $subtotal += $price * $qty;
-    $items[] = [
-        'producto_id'  => $p['id'],
-        'producto'     => $p['nombre'],
-        'presentacion' => $pres['nombre'],
-        'molienda'     => $molienda,
-        'cantidad'     => $qty,
-        'precio'       => $price,
-        'imagen'       => $p['imagen'] ?? '',
-    ];
-}
+[$items, $subtotal] = $cart;
 
 /* ---------- Envío ---------- */
 $envioCfg = $catalog['envio'] ?? [];
-$porConfirmar = !empty($envioCfg['por_confirmar']);
-$envio = 0;
-if (!$porConfirmar) {
-    $envio = (int) ($envioCfg['costo'] ?? 0);
-    $gratisDesde = $envioCfg['gratis_desde'] ?? null;
-    if ($gratisDesde !== null && $subtotal >= (int) $gratisDesde) {
-        $envio = 0;
+$envioDetalle = null;
+if ($enviaActivo) {
+    // La opción elegida viene firmada por cotizar-envio.php: precio, transportadora y destino no se pueden alterar.
+    $opt = c24_envio_verificar((string) ($input['envio_opcion'] ?? ''));
+    if (!$opt || ($opt['st'] ?? '') !== $depCode || ($opt['h'] ?? '') !== c24_envio_items_hash($items)) {
+        c24_json(422, ['error' => 'envio', 'mensaje' => 'Elige de nuevo la opción de envío.']);
+    }
+    $porConfirmar = false;
+    $envio = (int) $opt['p'];
+    $envioDetalle = [
+        'transportadora' => (string) $opt['ct'],
+        'servicio'       => (string) $opt['sv'],
+        'tiempo'         => (string) ($opt['dt'] ?? ''),
+        'carrier'        => (string) $opt['c'],
+        'service'        => (string) $opt['s'],
+        'dane'           => (string) $opt['d'],
+        'departamento'   => $depCode,
+        'precio'         => $envio,
+    ];
+} else {
+    $porConfirmar = !empty($envioCfg['por_confirmar']);
+    $envio = 0;
+    if (!$porConfirmar) {
+        $envio = (int) ($envioCfg['costo'] ?? 0);
+        $gratisDesde = $envioCfg['gratis_desde'] ?? null;
+        if ($gratisDesde !== null && $subtotal >= (int) $gratisDesde) {
+            $envio = 0;
+        }
     }
 }
 $total = $subtotal + $envio;
+foreach ($items as &$it) {
+    unset($it['envio']);
+}
+unset($it);
 
 /* ---------- Guardar pedido ---------- */
 $ref = 'C24-' . date('ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
@@ -134,6 +125,7 @@ $order = [
     'subtotal'            => $subtotal,
     'envio'               => $envio,
     'envio_por_confirmar' => $porConfirmar,
+    'envio_detalle'       => $envioDetalle,
     'total'               => $total,
     'pagos'               => [],
     'historial'           => [['fecha' => date('c'), 'estado' => 'pendiente_pago']],
@@ -157,7 +149,7 @@ foreach ($items as $it) {
 }
 if ($envio > 0) {
     // El total de la order debe ser igual a la suma de los ítems, por eso el envío va como ítem.
-    $mpItems[] = ['title' => 'Envío', 'external_code' => 'envio', 'quantity' => 1, 'unit_price' => $amount($envio)];
+    $mpItems[] = ['title' => $envioDetalle ? mb_substr('Envío · ' . $envioDetalle['transportadora'], 0, 120) : 'Envío', 'external_code' => 'envio', 'quantity' => 1, 'unit_price' => $amount($envio)];
 }
 
 $nameParts = explode(' ', $cliente['nombre'], 2);

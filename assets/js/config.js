@@ -4,6 +4,7 @@
 window.CAFE24_CONFIG = {
   catalogUrl: "/data/productos.json",
   checkoutUrl: "/api/crear-pago.php",
+  shippingUrl: "/api/cotizar-envio.php",
 
   // Número de WhatsApp con indicativo, solo dígitos (ej. "573001234567").
   // Vacío: los botones de WhatsApp abren un correo.

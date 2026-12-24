@@ -25,6 +25,9 @@ function c24_config(): array
     }
     $file = c24_private_dir() . '/config.php';
     $loaded = is_file($file) ? require $file : [];
+    // Datos de despacho (dirección de origen de Envia): archivo privado aparte, opcional.
+    $enviaFile = c24_private_dir() . '/envia.php';
+    $envia = is_file($enviaFile) ? require $enviaFile : [];
     $config = array_merge([
         'mp_access_token'       => '',
         'mp_webhook_secret'     => '',
@@ -33,7 +36,14 @@ function c24_config(): array
         'sitio'                 => 'https://cafe24.com.co',
         'permitir_vista_previa' => false,
         'mp_api_base'           => 'https://api.mercadopago.com',
-    ], is_array($loaded) ? $loaded : []);
+        // Envia.com (cotización de envíos y guías)
+        'envia_token'           => '',
+        'envia_api_base'        => 'https://api.envia.com',
+        'envia_queries_base'    => 'https://queries.envia.com',
+        'envia_transportadoras' => [],   // vacío = las que tenga activas la cuenta de Envia
+        'envia_crear_guia'      => true, // crear la guía automáticamente al confirmarse el pago
+        'envia_origen'          => [],   // dirección de despacho (ver envia.php)
+    ], is_array($envia) ? $envia : [], is_array($loaded) ? $loaded : []);
     return $config;
 }
 
@@ -64,6 +74,72 @@ function c24_catalog(): array
         throw new RuntimeException('Catálogo no disponible');
     }
     return $data;
+}
+
+/* ---------------- Validación compartida (pago y cotización) ---------------- */
+
+const C24_DEPARTAMENTOS = [
+    'AM' => 'Amazonas', 'AN' => 'Antioquia', 'AR' => 'Arauca', 'AT' => 'Atlántico', 'DC' => 'Bogotá D.C.',
+    'BL' => 'Bolívar', 'BY' => 'Boyacá', 'CL' => 'Caldas', 'CA' => 'Caquetá', 'CS' => 'Casanare',
+    'CU' => 'Cauca', 'CE' => 'Cesar', 'CH' => 'Chocó', 'CO' => 'Córdoba', 'CN' => 'Cundinamarca',
+    'GU' => 'Guainía', 'GA' => 'Guaviare', 'HU' => 'Huila', 'LG' => 'La Guajira', 'MA' => 'Magdalena',
+    'ME' => 'Meta', 'NA' => 'Nariño', 'NS' => 'Norte de Santander', 'PU' => 'Putumayo', 'QU' => 'Quindío',
+    'RI' => 'Risaralda', 'SA' => 'San Andrés y Providencia', 'SN' => 'Santander', 'SU' => 'Sucre',
+    'TO' => 'Tolima', 'VC' => 'Valle del Cauca', 'VA' => 'Vaupés', 'VI' => 'Vichada',
+];
+
+function c24_clean($v, int $max): string
+{
+    $v = trim((string) preg_replace('/\s+/u', ' ', (string) $v));
+    return mb_substr($v, 0, $max);
+}
+
+/** Valida los ítems del carrito contra el catálogo. Devuelve [items, subtotal] o null si algo no cuadra. */
+function c24_validate_cart(array $catalog, $rawItems): ?array
+{
+    $byId = [];
+    foreach ($catalog['productos'] as $p) {
+        if (!empty($p['activo'])) {
+            $byId[$p['id']] = $p;
+        }
+    }
+    if (!is_array($rawItems) || !$rawItems || count($rawItems) > 30) {
+        return null;
+    }
+    $items = [];
+    $subtotal = 0;
+    foreach ($rawItems as $ri) {
+        $p = $byId[(string) ($ri['producto'] ?? '')] ?? null;
+        $qty = (int) ($ri['cantidad'] ?? 0);
+        if (!$p || $qty < 1 || $qty > 20) {
+            return null;
+        }
+        $pres = null;
+        foreach ($p['presentaciones'] as $opt) {
+            if ($opt['nombre'] === ($ri['presentacion'] ?? null)) {
+                $pres = $opt;
+            }
+        }
+        $molienda = (string) ($ri['molienda'] ?? '');
+        $moliendas = $p['moliendas'] ?? [];
+        $moliendaOk = $moliendas ? in_array($molienda, $moliendas, true) : $molienda === '';
+        if (!$pres || !$moliendaOk) {
+            return null;
+        }
+        $price = (int) $pres['precio'];
+        $subtotal += $price * $qty;
+        $items[] = [
+            'producto_id'  => $p['id'],
+            'producto'     => $p['nombre'],
+            'presentacion' => $pres['nombre'],
+            'molienda'     => $molienda,
+            'cantidad'     => $qty,
+            'precio'       => $price,
+            'imagen'       => $p['imagen'] ?? '',
+            'envio'        => $p['envio'] ?? null,
+        ];
+    }
+    return [$items, $subtotal];
 }
 
 /* ---------------- Pedidos (archivos JSON privados) ---------------- */
@@ -232,7 +308,9 @@ function c24_order_summary(array $order): string
     }
     $lines[] = '';
     $lines[] = 'Subtotal: ' . c24_money($order['subtotal']);
-    $lines[] = 'Envío: ' . ($order['envio_por_confirmar'] ? 'por confirmar' : c24_money($order['envio']));
+    $det = $order['envio_detalle'] ?? null;
+    $lines[] = 'Envío' . ($det ? ' (' . $det['transportadora'] . ($det['servicio'] !== '' ? ' · ' . $det['servicio'] : '') . ')' : '') . ': '
+        . ($order['envio_por_confirmar'] ? 'por confirmar' : c24_money($order['envio']));
     $lines[] = 'Total pagado: ' . c24_money($order['total']);
     return implode("\n", $lines);
 }

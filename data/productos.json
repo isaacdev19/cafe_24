@@ -6,7 +6,8 @@
     "por_confirmar": true,
     "costo": 0,
     "gratis_desde": null,
-    "texto_por_confirmar": "Te confirmamos el costo de envío según tu ciudad."
+    "texto_por_confirmar": "Te confirmamos el costo de envío según tu ciudad.",
+    "empaque_kg": 0.1
   },
   "productos": [
     {
@@ -28,7 +29,13 @@
         "Para greca / Moka",
         "Filtro / goteo",
         "Prensa francesa"
-      ]
+      ],
+      "envio": {
+        "peso_kg": 0.3,
+        "largo": 22,
+        "ancho": 12,
+        "alto": 7
+      }
     },
     {
       "id": "drips-blend",
@@ -44,7 +51,13 @@
           "precio": 35000
         }
       ],
-      "moliendas": []
+      "moliendas": [],
+      "envio": {
+        "peso_kg": 0.2,
+        "largo": 20,
+        "ancho": 16,
+        "alto": 7
+      }
     }
   ]
 }

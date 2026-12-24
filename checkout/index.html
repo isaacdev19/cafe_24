@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/styles.css?v=2026122405">
+  <link rel="stylesheet" href="/assets/css/styles.css?v=2026122406">
 </head>
 <body data-page="checkout">
   <header class="header header--checkout">
@@ -49,22 +49,69 @@
               <label class="input"><span>Correo</span><input name="email" type="email" required maxlength="120" autocomplete="email"></label>
               <label class="input"><span>Celular</span><input name="telefono" type="tel" required minlength="7" maxlength="20" autocomplete="tel" inputmode="tel"></label>
             </div>
-            <label class="input"><span>Cédula o NIT <em>(opcional, para tu factura)</em></span><input name="documento" maxlength="20" inputmode="numeric"></label>
+            <label class="input"><span>Cédula o NIT <em>(lo pide la transportadora)</em></span><input name="documento" required minlength="5" maxlength="20" inputmode="numeric" autocomplete="off"></label>
           </section>
 
           <section class="panel">
             <h2 class="panel__title"><span class="panel__num">2</span>Dirección de envío</h2>
             <div class="input-row">
-              <label class="input"><span>Departamento</span><input name="departamento" maxlength="60" autocomplete="address-level1"></label>
-              <label class="input"><span>Ciudad</span><input name="ciudad" required minlength="2" maxlength="60" autocomplete="address-level2"></label>
+              <label class="input"><span>Departamento</span>
+                <select name="departamento" required autocomplete="address-level1">
+                  <option value="">Elige…</option>
+                  <option value="AM">Amazonas</option>
+                  <option value="AN">Antioquia</option>
+                  <option value="AR">Arauca</option>
+                  <option value="AT">Atlántico</option>
+                  <option value="DC">Bogotá D.C.</option>
+                  <option value="BL">Bolívar</option>
+                  <option value="BY">Boyacá</option>
+                  <option value="CL">Caldas</option>
+                  <option value="CA">Caquetá</option>
+                  <option value="CS">Casanare</option>
+                  <option value="CU">Cauca</option>
+                  <option value="CE">Cesar</option>
+                  <option value="CH">Chocó</option>
+                  <option value="CN">Cundinamarca</option>
+                  <option value="CO">Córdoba</option>
+                  <option value="GU">Guainía</option>
+                  <option value="GA">Guaviare</option>
+                  <option value="HU">Huila</option>
+                  <option value="LG">La Guajira</option>
+                  <option value="MA">Magdalena</option>
+                  <option value="ME">Meta</option>
+                  <option value="NA">Nariño</option>
+                  <option value="NS">Norte de Santander</option>
+                  <option value="PU">Putumayo</option>
+                  <option value="QU">Quindío</option>
+                  <option value="RI">Risaralda</option>
+                  <option value="SA">San Andrés y Providencia</option>
+                  <option value="SN">Santander</option>
+                  <option value="SU">Sucre</option>
+                  <option value="TO">Tolima</option>
+                  <option value="VC">Valle del Cauca</option>
+                  <option value="VA">Vaupés</option>
+                  <option value="VI">Vichada</option>
+                </select>
+              </label>
+              <label class="input"><span>Ciudad o municipio</span><input name="ciudad" required minlength="2" maxlength="60" autocomplete="address-level2"></label>
             </div>
-            <label class="input"><span>Dirección</span><input name="direccion" required minlength="5" maxlength="160" autocomplete="street-address" placeholder="Calle, número, apto o barrio"></label>
+            <div class="input-row">
+              <label class="input"><span>Dirección</span><input name="direccion" required minlength="5" maxlength="160" autocomplete="address-line1" placeholder="Ej. Calle 10 # 43-20 apto 301"></label>
+              <label class="input"><span>Barrio</span><input name="barrio" maxlength="80" autocomplete="address-line2"></label>
+            </div>
             <label class="input"><span>Notas para la entrega <em>(opcional)</em></span><textarea name="notas" rows="2" maxlength="300" placeholder="Ej. dejar en portería"></textarea></label>
             <label class="hp" aria-hidden="true">No llenar<input name="website" tabindex="-1" autocomplete="off"></label>
           </section>
 
+          <section class="panel" data-ship-panel>
+            <h2 class="panel__title"><span class="panel__num">3</span>Envío</h2>
+            <div class="ship" data-ship-box aria-live="polite">
+              <p class="ship__hint">Elige el departamento y escribe la ciudad para ver las transportadoras y precios.</p>
+            </div>
+          </section>
+
           <section class="panel">
-            <h2 class="panel__title"><span class="panel__num">3</span>Pago</h2>
+            <h2 class="panel__title"><span class="panel__num" data-pay-num>4</span>Pago</h2>
             <div class="pay-methods pay-methods--lg">
               <strong>Mercado Pago</strong>
               <span>Al continuar te llevamos a la página segura de Mercado Pago para pagar con tarjeta de crédito o débito, PSE, Efecty o saldo Mercado Pago.</span>
@@ -93,7 +140,7 @@
 
   <div class="toast" data-toast role="status" aria-live="polite" hidden></div>
 
-  <script defer src="/assets/js/config.js?v=2026122405"></script>
-  <script defer src="/assets/js/app.js?v=2026122405"></script>
+  <script defer src="/assets/js/config.js?v=2026122406"></script>
+  <script defer src="/assets/js/app.js?v=2026122406"></script>
 </body>
 </html>

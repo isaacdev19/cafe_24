@@ -52,3 +52,17 @@ Hostinger toma la rama `main` del repositorio y la publica en `public_html`.
 - Configuración privada del sitio de prueba (fuera de la carpeta pública, nunca en el repositorio):
   `/home/<usuario>/domains/prueba.cafe24.com.co/cafe24-privado/config.php`, con credenciales de prueba de
   Mercado Pago, `'sitio' => 'https://prueba.cafe24.com.co'` y `'permitir_vista_previa' => true`.
+
+## Envíos con Envia.com
+
+- En **Finalizar compra** el cliente elige departamento y ciudad; `api/cotizar-envio.php` busca el código DANE,
+  cotiza con las transportadoras activas de la cuenta y muestra hasta 4 opciones (la más económica y la más rápida marcadas).
+- Cada opción va firmada: `crear-pago.php` solo acepta precios que salieron de la cotización, y suma el envío como ítem en Mercado Pago.
+- Cuando Mercado Pago confirma el pago, `webhook.php` crea la guía en Envia (una sola vez por pedido) y la incluye en los correos.
+  Si la guía falla, el correo a la tienda avisa para crearla a mano en el panel de Envia.
+- Peso y medidas de cada producto: campo `envio` en `data/productos.json` (`peso_kg`, `largo`, `ancho`, `alto` en cm) y `envio.empaque_kg`.
+- Configuración privada (fuera de public_html, nunca en el repositorio):
+  - `cafe24-privado/config.php`: `'envia_token' => '...'` (clave de producción de Envia).
+  - `cafe24-privado/envia.php`: dirección de despacho (`envia_origen`: name, phone, street, number, district, city = código DANE, state, postalCode, identificationNumber).
+  - Para pruebas con la clave de pruebas de Envia: `'envia_api_base' => 'https://api-test.envia.com'` y `'envia_queries_base' => 'https://queries.test.envia.com'`.
+- Sin `envia_token`, la tienda vuelve al modo anterior (envío por confirmar).

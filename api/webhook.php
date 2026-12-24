@@ -7,6 +7,7 @@
 
 declare(strict_types=1);
 require __DIR__ . '/_lib.php';
+require __DIR__ . '/_envia.php';
 
 $body = json_decode((string) file_get_contents('php://input'), true);
 $body = is_array($body) ? $body : [];
@@ -97,9 +98,46 @@ if ((!$wasPaid || in_array($newState, $allowedAfterPaid, true)) && $order['estad
 }
 c24_order_save($order);
 
+/* ---------- Guía de envío con Envia (una sola vez por pedido) ---------- */
+$guiaError = null;
+if ($order['estado'] === 'pagado' && !empty($order['envio_detalle']) && empty($order['guia'])
+    && c24_envia_activo() && !empty(c24_config()['envia_crear_guia'])) {
+    // Candado: si llegan dos notificaciones a la vez, solo una crea la guía (cada guía cuesta).
+    $lock = @fopen(c24_orders_dir() . '/' . $ref . '.guia.lock', 'x');
+    if ($lock) {
+        fclose($lock);
+        try {
+            $order['guia'] = c24_envia_crear_guia($order);
+            $order['historial'][] = ['fecha' => date('c'), 'estado' => 'guia_creada', 'guia' => $order['guia']['numero']];
+            c24_log('webhook ' . $ref . ': guía ' . $order['guia']['numero'] . ' creada con ' . $order['envio_detalle']['carrier']);
+        } catch (Throwable $e) {
+            $guiaError = $e->getMessage();
+            $order['guia_error'] = ['fecha' => date('c'), 'mensaje' => mb_substr($guiaError, 0, 300)];
+            c24_log('webhook ' . $ref . ': no se pudo crear la guía: ' . $guiaError);
+        }
+        c24_order_save($order);
+    }
+}
+
 /* ---------- Correos al acreditarse por primera vez ---------- */
 if (!$wasPaid && $order['estado'] === 'pagado' && empty($order['correo_enviado'])) {
     $cfg = c24_config();
+    $det = $order['envio_detalle'] ?? null;
+    $guia = $order['guia'] ?? null;
+    $envioTxt = '';
+    if ($det) {
+        $envioTxt = "\nEnvío: {$det['transportadora']}" . ($det['servicio'] !== '' ? " · {$det['servicio']}" : '')
+            . ($det['tiempo'] !== '' ? " ({$det['tiempo']})" : '') . "\n";
+        if ($guia) {
+            $envioTxt .= "Guía: {$guia['numero']}\n"
+                . ($guia['etiqueta'] !== '' ? "Etiqueta para imprimir: {$guia['etiqueta']}\n" : '')
+                . ($guia['rastreo'] !== '' ? "Rastreo: {$guia['rastreo']}\n" : '');
+        } elseif ($guiaError !== null || !empty($order['guia_error'])) {
+            $envioTxt .= "ATENCIÓN: no se pudo crear la guía automáticamente. Créala en el panel de Envia.\n";
+        } else {
+            $envioTxt .= "La guía se crea en el panel de Envia.\n";
+        }
+    }
     $cl = $order['cliente'];
     $summary = c24_order_summary($order);
     $medio = $order['mp']['medio'] ? ' (' . $order['mp']['medio'] . ')' : '';
@@ -110,8 +148,9 @@ if (!$wasPaid && $order['estado'] === 'pagado' && empty($order['correo_enviado']
         . "Correo: {$cl['email']}\n"
         . "Teléfono: {$cl['telefono']}\n"
         . ($cl['documento'] !== '' ? "Documento: {$cl['documento']}\n" : '')
-        . "Dirección: {$cl['direccion']}, {$cl['ciudad']}" . ($cl['departamento'] !== '' ? ", {$cl['departamento']}" : '') . "\n"
+        . "Dirección: {$cl['direccion']}" . (($cl['barrio'] ?? '') !== '' ? ", barrio {$cl['barrio']}" : '') . ", {$cl['ciudad']}" . ($cl['departamento'] !== '' ? ", {$cl['departamento']}" : '') . "\n"
         . ($cl['notas'] !== '' ? "Notas: {$cl['notas']}\n" : '')
+        . $envioTxt
         . "\nMercado Pago: order {$order['mp_order_id']}{$medio}.\n";
     c24_mail($cfg['email_pedidos'], 'Nuevo pedido pagado ' . $ref, $toShop, $cl['email']);
 
@@ -120,6 +159,8 @@ if (!$wasPaid && $order['estado'] === 'pagado' && empty($order['correo_enviado']
         . $summary . "\n\n"
         . "Molemos tu café justo antes de enviarlo a: {$cl['direccion']}, {$cl['ciudad']}.\n"
         . ($order['envio_por_confirmar'] ? "Te contactaremos para confirmar el costo y la fecha de envío.\n" : '')
+        . ($det ? "Lo enviaremos con {$det['transportadora']}" . ($det['tiempo'] !== '' ? " (tiempo estimado: {$det['tiempo']})" : '') . ".\n" : '')
+        . ($guia ? "Número de guía: {$guia['numero']}\n" . ($guia['rastreo'] !== '' ? "Sigue tu envío aquí: {$guia['rastreo']}\n" : '') : '')
         . "\nSi tienes preguntas, responde este correo.\n\n"
         . "Café 24 · El Sabor del Tiempo\n" . rtrim($cfg['sitio'], '/') . "\n";
     c24_mail($cl['email'], 'Recibimos tu pedido ' . $ref . ' · Café 24', $toCustomer, $cfg['email_pedidos']);
