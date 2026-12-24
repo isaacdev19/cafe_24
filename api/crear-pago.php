@@ -2,7 +2,7 @@
 /**
  * POST /api/crear-pago.php
  * Recibe el carrito y los datos de envío, recalcula precios con el catálogo del servidor,
- * guarda el pedido y crea una preferencia de pago en Mercado Pago (Checkout Pro).
+ * guarda el pedido y crea una order de pago en Mercado Pago (Checkout Pro, API de Orders).
  * Responde { init_point, pedido } para redirigir al comprador.
  */
 
@@ -138,55 +138,64 @@ $order = [
 ];
 c24_order_save($order);
 
-/* ---------- Preferencia de Mercado Pago ---------- */
+/* ---------- Order de Mercado Pago (Checkout Pro vía API de Orders) ---------- */
 $site = rtrim($cfg['sitio'], '/');
+$amount = static function (int $v): string {
+    return number_format($v, 2, '.', '');
+};
 $mpItems = [];
 foreach ($items as $it) {
-    $entry = [
-        'id'          => $it['producto_id'],
-        'title'       => $it['producto'] . ' · ' . $it['presentacion'] . ' · ' . $it['molienda'],
-        'quantity'    => $it['cantidad'],
-        'unit_price'  => $it['precio'],
-        'currency_id' => 'COP',
+    $mpItems[] = [
+        'title'         => mb_substr($it['producto'] . ' · ' . $it['presentacion'] . ' · ' . $it['molienda'], 0, 120),
+        'external_code' => $it['producto_id'],
+        'quantity'      => $it['cantidad'],
+        'unit_price'    => $amount($it['precio']),
     ];
-    if ($it['imagen'] !== '') {
-        $entry['picture_url'] = $site . '/' . ltrim($it['imagen'], '/');
-    }
-    $mpItems[] = $entry;
+}
+if ($envio > 0) {
+    // El total de la order debe ser igual a la suma de los ítems, por eso el envío va como ítem.
+    $mpItems[] = ['title' => 'Envío', 'external_code' => 'envio', 'quantity' => 1, 'unit_price' => $amount($envio)];
 }
 
 $nameParts = explode(' ', $cliente['nombre'], 2);
-$preference = [
-    'items'                => $mpItems,
-    'payer'                => [
-        'name'    => $nameParts[0],
-        'surname' => $nameParts[1] ?? '',
-        'email'   => $cliente['email'],
-        'phone'   => ['number' => $cliente['telefono']],
+$mpOrder = [
+    'type'               => 'online',
+    'processing_mode'    => 'manual',
+    'total_amount'       => $amount($total),
+    'external_reference' => $ref,
+    'payer'              => [
+        'email'      => $cliente['email'],
+        'first_name' => $nameParts[0],
+        'last_name'  => $nameParts[1] ?? '',
     ],
-    'back_urls'            => [
-        'success' => $site . '/gracias/?estado=aprobado',
-        'pending' => $site . '/gracias/?estado=pendiente',
-        'failure' => $site . '/?pedido=fallido#tienda',
+    'items'              => $mpItems,
+    'config'             => [
+        'online' => [
+            'success_url' => $site . '/gracias/?estado=aprobado',
+            'pending_url' => $site . '/gracias/?estado=pendiente',
+            'failure_url' => $site . '/?pedido=fallido#tienda',
+            'auto_return' => 'approved',
+        ],
     ],
-    'auto_return'          => 'approved',
-    'notification_url'     => $site . '/api/webhook.php?source_news=webhooks',
-    'external_reference'   => $ref,
-    'statement_descriptor' => 'CAFE24',
-    'metadata'             => ['pedido' => $ref],
 ];
-if (!$porConfirmar && $envio > 0) {
-    $preference['shipments'] = ['mode' => 'custom', 'cost' => $envio];
-}
 
 try {
-    $pref = c24_mp_request('POST', '/checkout/preferences', $preference, $ref);
+    $b = random_bytes(16);
+    $b[6] = chr((ord($b[6]) & 0x0f) | 0x40);
+    $b[8] = chr((ord($b[8]) & 0x3f) | 0x80);
+    $uuid = vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($b), 4));
+    $created = c24_mp_request('POST', '/v1/orders', $mpOrder, $uuid);
 } catch (Throwable $e) {
     c24_log('crear-pago ' . $ref . ': ' . $e->getMessage());
     c24_json(502, ['error' => 'No pudimos iniciar el pago. Intenta de nuevo en unos minutos.']);
 }
 
-$order['preferencia_id'] = $pref['id'] ?? null;
+$checkoutUrl = (string) ($created['checkout_url'] ?? '');
+if ($checkoutUrl === '') {
+    c24_log('crear-pago ' . $ref . ': respuesta sin checkout_url');
+    c24_json(502, ['error' => 'No pudimos iniciar el pago. Intenta de nuevo en unos minutos.']);
+}
+$order['mp_order_id'] = $created['id'] ?? null;
 c24_order_save($order);
 
-c24_json(200, ['init_point' => $pref['init_point'] ?? '', 'pedido' => $ref]);
+c24_json(200, ['init_point' => $checkoutUrl, 'pedido' => $ref]);

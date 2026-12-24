@@ -1,6 +1,6 @@
 # Café 24 – Tienda online
 
-Sitio de la tienda de Café 24 (HTML, CSS y JavaScript) con pagos por **Mercado Pago Checkout Pro**
+Sitio de la tienda de Café 24 (HTML, CSS y JavaScript) con pagos por **Mercado Pago Checkout Pro (API de Orders)**
 mediante un pequeño backend en PHP que corre en el mismo hosting de Hostinger.
 
 ## Estructura
@@ -8,8 +8,8 @@ mediante un pequeño backend en PHP que corre en el mismo hosting de Hostinger.
 - `data/productos.json` – **catálogo editable**: productos, presentaciones con precio, moliendas y envío.
 - `assets/js/config.js` – WhatsApp, correo y rutas.
 - `assets/js/app.js` – catálogo, carrito, formulario de envío y redirección al pago.
-- `api/crear-pago.php` – valida el carrito con los precios del servidor, guarda el pedido y crea la preferencia de pago.
-- `api/webhook.php` – recibe las notificaciones de Mercado Pago, verifica la firma, consulta el pago y avisa por correo.
+- `api/crear-pago.php` – valida el carrito con los precios del servidor, guarda el pedido y crea la order de pago (`POST /v1/orders`).
+- `api/webhook.php` – recibe las notificaciones (evento *Order*), verifica la firma, consulta la order (`GET /v1/orders/{id}`) y avisa por correo.
 - `gracias/` – página de resultado (pago aprobado o pendiente).
 
 ## Configurar Mercado Pago (una sola vez)
@@ -31,7 +31,7 @@ return [
 ```
 
 En Mercado Pago Developers → tu aplicación → **Webhooks**, registra la URL
-`https://cafe24.com.co/api/webhook.php` con el evento **Pagos**.
+`https://cafe24.com.co/api/webhook.php` con el evento **Order (Mercado Pago)**. La aplicación debe crearse con *Checkout Pro* y *API de Orders*.
 
 Los pedidos se guardan como archivos JSON en `cafe24-privado/pedidos/` y el registro de errores en `cafe24-privado/registro.log`.
 

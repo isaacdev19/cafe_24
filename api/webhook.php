@@ -1,8 +1,8 @@
 <?php
 /**
  * POST /api/webhook.php
- * Notificaciones de Mercado Pago. Verifica la firma, consulta el pago en la API
- * (fuente de verdad), actualiza el pedido y avisa por correo cuando se aprueba.
+ * Notificaciones de Mercado Pago (evento "Order"). Verifica la firma, consulta la order en la
+ * API (fuente de verdad), actualiza el pedido y avisa por correo cuando el pago se acredita.
  */
 
 declare(strict_types=1);
@@ -12,28 +12,28 @@ $body = json_decode((string) file_get_contents('php://input'), true);
 $body = is_array($body) ? $body : [];
 
 // PHP convierte el parámetro "data.id" de la URL en "data_id".
-$type = (string) ($_GET['type'] ?? $_GET['topic'] ?? $body['type'] ?? $body['topic'] ?? '');
-$dataId = (string) ($_GET['data_id'] ?? $_GET['id'] ?? ($body['data']['id'] ?? ''));
+$type = (string) ($_GET['type'] ?? $body['type'] ?? '');
+$dataId = (string) ($_GET['data_id'] ?? ($body['data']['id'] ?? ''));
 
-if ($type !== 'payment' || $dataId === '') {
+if ($type !== 'order' || $dataId === '') {
     c24_json(200, ['ok' => true, 'ignorado' => true]);
 }
 if (!preg_match('/^[A-Za-z0-9_-]{1,64}$/', $dataId)) {
     c24_json(400, ['error' => 'id inválido']);
 }
 if (!c24_mp_signature_ok($dataId)) {
-    c24_log('webhook: firma inválida para pago ' . $dataId);
+    c24_log('webhook: firma inválida para order ' . $dataId);
     c24_json(401, ['error' => 'firma inválida']);
 }
 
 try {
-    $payment = c24_mp_request('GET', '/v1/payments/' . rawurlencode($dataId));
+    $mp = c24_mp_request('GET', '/v1/orders/' . rawurlencode($dataId));
 } catch (Throwable $e) {
     c24_log('webhook ' . $dataId . ': ' . $e->getMessage());
-    c24_json(500, ['error' => 'no se pudo consultar el pago']); // Mercado Pago reintentará
+    c24_json(500, ['error' => 'no se pudo consultar la order']); // Mercado Pago reintentará
 }
 
-$ref = (string) ($payment['external_reference'] ?? '');
+$ref = (string) ($mp['external_reference'] ?? '');
 if (!c24_valid_ref($ref)) {
     c24_log('webhook ' . $dataId . ': referencia desconocida "' . $ref . '"');
     c24_json(200, ['ok' => true]);
@@ -43,52 +43,64 @@ if (!$order) {
     c24_log('webhook ' . $dataId . ': pedido no encontrado ' . $ref);
     c24_json(200, ['ok' => true]);
 }
-
-$status = (string) ($payment['status'] ?? 'unknown');
-$amount = (float) ($payment['transaction_amount'] ?? 0);
-$currency = (string) ($payment['currency_id'] ?? '');
-$map = [
-    'approved'     => 'pagado',
-    'authorized'   => 'pago_autorizado',
-    'pending'      => 'pago_pendiente',
-    'in_process'   => 'pago_en_revision',
-    'in_mediation' => 'en_mediacion',
-    'rejected'     => 'pago_rechazado',
-    'cancelled'    => 'pago_cancelado',
-    'refunded'     => 'reembolsado',
-    'charged_back' => 'contracargo',
-];
-$newState = $map[$status] ?? ('mp_' . $status);
-
-// Protección: el monto y la moneda deben coincidir con el pedido guardado.
-if ($status === 'approved' && ($currency !== 'COP' || (int) round($amount) < (int) $order['total'])) {
-    $newState = 'revisar_monto';
-    c24_log('webhook ' . $ref . ': monto ' . $amount . ' ' . $currency . ' no coincide con total ' . $order['total']);
+if (!empty($order['mp_order_id']) && $order['mp_order_id'] !== ($mp['id'] ?? null)) {
+    c24_log('webhook ' . $ref . ': la order ' . $dataId . ' no corresponde al pedido');
+    c24_json(200, ['ok' => true]);
 }
 
-$wasPaid = $order['estado'] === 'pagado';
-$order['pagos'][(string) $payment['id']] = [
-    'estado'         => $status,
-    'detalle'        => $payment['status_detail'] ?? null,
-    'medio'          => $payment['payment_method_id'] ?? null,
-    'tipo'           => $payment['payment_type_id'] ?? null,
-    'monto'          => $amount,
-    'actualizado'    => date('c'),
+$status = (string) ($mp['status'] ?? '');
+$detail = (string) ($mp['status_detail'] ?? '');
+$paid = (float) ($mp['total_paid_amount'] ?? 0);
+$currency = strtoupper((string) ($mp['currency'] ?? ''));
+
+$map = [
+    'processed'       => 'pagado',
+    'processing'      => 'pago_en_revision',
+    'action_required' => 'accion_requerida',
+    'failed'          => 'pago_rechazado',
+    'canceled'        => 'pago_cancelado',
+    'expired'         => 'vencido',
+    'refunded'        => 'reembolsado',
+    'charged_back'    => 'contracargo',
 ];
-// Un pago aprobado no se pisa con notificaciones de otros intentos rechazados.
-if (!($wasPaid && in_array($newState, ['pago_rechazado', 'pago_cancelado', 'pago_pendiente', 'pago_en_revision'], true))) {
-    if ($order['estado'] !== $newState) {
-        $order['estado'] = $newState;
-        $order['historial'][] = ['fecha' => date('c'), 'estado' => $newState, 'pago' => (string) $payment['id']];
-    }
+if ($status === 'created') {
+    $newState = $detail === 'waiting_payment' ? 'pago_pendiente' : $order['estado'];
+} else {
+    $newState = $map[$status] ?? ('mp_' . $status);
+}
+
+// Protección: lo pagado y la moneda deben coincidir con el pedido guardado.
+if ($newState === 'pagado' && (($currency !== '' && $currency !== 'COP') || (int) round($paid) < (int) $order['total'])) {
+    $newState = 'revisar_monto';
+    c24_log('webhook ' . $ref . ': pagado ' . $paid . ' ' . $currency . ' no coincide con total ' . $order['total']);
+}
+
+$payment = $mp['transactions']['payments'][0] ?? [];
+$wasPaid = $order['estado'] === 'pagado';
+$order['mp_order_id'] = $mp['id'] ?? $dataId;
+$order['mp'] = [
+    'estado'      => $status,
+    'detalle'     => $detail,
+    'pagado'      => $paid,
+    'pago_id'     => $payment['id'] ?? null,
+    'medio'       => $payment['payment_method']['id'] ?? null,
+    'tipo'        => $payment['payment_method']['type'] ?? null,
+    'actualizado' => date('c'),
+];
+// Un pedido pagado solo cambia por reembolso, contracargo o revisión.
+$allowedAfterPaid = ['reembolsado', 'contracargo', 'revisar_monto'];
+if ((!$wasPaid || in_array($newState, $allowedAfterPaid, true)) && $order['estado'] !== $newState) {
+    $order['estado'] = $newState;
+    $order['historial'][] = ['fecha' => date('c'), 'estado' => $newState, 'mp' => $status . '/' . $detail];
 }
 c24_order_save($order);
 
-/* ---------- Correos al aprobarse por primera vez ---------- */
+/* ---------- Correos al acreditarse por primera vez ---------- */
 if (!$wasPaid && $order['estado'] === 'pagado' && empty($order['correo_enviado'])) {
     $cfg = c24_config();
     $cl = $order['cliente'];
     $summary = c24_order_summary($order);
+    $medio = $order['mp']['medio'] ? ' (' . $order['mp']['medio'] . ')' : '';
 
     $toShop = "Nuevo pedido pagado: {$ref}\n\n"
         . $summary . "\n\n"
@@ -98,7 +110,7 @@ if (!$wasPaid && $order['estado'] === 'pagado' && empty($order['correo_enviado']
         . ($cl['documento'] !== '' ? "Documento: {$cl['documento']}\n" : '')
         . "Dirección: {$cl['direccion']}, {$cl['ciudad']}" . ($cl['departamento'] !== '' ? ", {$cl['departamento']}" : '') . "\n"
         . ($cl['notas'] !== '' ? "Notas: {$cl['notas']}\n" : '')
-        . "\nPago Mercado Pago #{$payment['id']} ({$payment['payment_method_id']}).\n";
+        . "\nMercado Pago: order {$order['mp_order_id']}{$medio}.\n";
     c24_mail($cfg['email_pedidos'], 'Nuevo pedido pagado ' . $ref, $toShop, $cl['email']);
 
     $toCustomer = "Hola {$cl['nombre']},\n\n"
