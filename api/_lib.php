@@ -144,7 +144,14 @@ function c24_mp_request(string $method, string $path, ?array $body = null, ?stri
     }
     $decoded = json_decode((string) $response, true);
     if ($status < 200 || $status >= 300) {
-        $msg = is_array($decoded) ? ($decoded['message'] ?? $decoded['error'] ?? 'error') : 'error';
+        $msg = 'error';
+        if (is_array($decoded)) {
+            $parts = [];
+            foreach (($decoded['errors'] ?? []) as $err) {
+                $parts[] = trim(($err['code'] ?? '') . ' ' . ($err['message'] ?? '') . ' ' . json_encode($err['details'] ?? [], JSON_UNESCAPED_UNICODE));
+            }
+            $msg = $parts ? implode(' | ', $parts) : (string) ($decoded['message'] ?? $decoded['error'] ?? substr((string) $response, 0, 500));
+        }
         throw new RuntimeException('Mercado Pago respondió ' . $status . ': ' . $msg);
     }
     return is_array($decoded) ? $decoded : [];

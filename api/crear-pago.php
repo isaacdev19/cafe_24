@@ -187,13 +187,13 @@ try {
     $created = c24_mp_request('POST', '/v1/orders', $mpOrder, $uuid);
 } catch (Throwable $e) {
     c24_log('crear-pago ' . $ref . ': ' . $e->getMessage());
-    c24_json(502, ['error' => 'No pudimos iniciar el pago. Intenta de nuevo en unos minutos.']);
+    c24_json(500, ['error' => 'No pudimos iniciar el pago. Intenta de nuevo en unos minutos.']);
 }
 
 $checkoutUrl = (string) ($created['checkout_url'] ?? '');
 if ($checkoutUrl === '') {
     c24_log('crear-pago ' . $ref . ': respuesta sin checkout_url');
-    c24_json(502, ['error' => 'No pudimos iniciar el pago. Intenta de nuevo en unos minutos.']);
+    c24_json(500, ['error' => 'No pudimos iniciar el pago. Intenta de nuevo en unos minutos.']);
 }
 $order['mp_order_id'] = $created['id'] ?? null;
 c24_order_save($order);
