@@ -1,0 +1,67 @@
+{
+  "moneda": "COP",
+  "vista_previa": true,
+  "aviso_vista_previa": "Vista previa con productos de ejemplo. Muy pronto podrás comprar aquí.",
+  "envio": {
+    "por_confirmar": true,
+    "costo": 0,
+    "gratis_desde": null,
+    "texto_por_confirmar": "Te confirmamos el costo de envío según tu ciudad."
+  },
+  "productos": [
+    {
+      "id": "origen",
+      "nombre": "Café 24 Origen",
+      "descripcion": "Notas de chocolate, panela y caramelo · Lo molemos a tu medida",
+      "etiqueta": "Más vendido",
+      "imagen": "assets/img/demo-origen.jpg",
+      "categoria": "Café",
+      "activo": true,
+      "presentaciones": [
+        { "nombre": "340 g", "precio": 38000 },
+        { "nombre": "500 g", "precio": 52000 }
+      ],
+      "moliendas": ["Grano entero", "Para greca", "Filtro / goteo", "Prensa francesa", "Espresso", "Moka (italiana)"]
+    },
+    {
+      "id": "clasico",
+      "nombre": "Café 24 Molido Clásico",
+      "descripcion": "Notas de cacao y nuez · Ideal para greca o filtro",
+      "etiqueta": "",
+      "imagen": "assets/img/demo-molido.jpg",
+      "categoria": "Café",
+      "activo": true,
+      "presentaciones": [
+        { "nombre": "340 g", "precio": 36000 },
+        { "nombre": "500 g", "precio": 49000 }
+      ],
+      "moliendas": ["Para greca", "Filtro / goteo", "Prensa francesa", "Espresso", "Moka (italiana)"]
+    },
+    {
+      "id": "reserva",
+      "nombre": "Café 24 Reserva",
+      "descripcion": "Notas de frutos rojos y miel · Edición limitada",
+      "etiqueta": "Edición especial",
+      "imagen": "assets/img/demo-reserva.jpg",
+      "categoria": "Café",
+      "activo": true,
+      "presentaciones": [
+        { "nombre": "500 g", "precio": 58000 }
+      ],
+      "moliendas": ["Grano entero", "Para greca", "Filtro / goteo", "Prensa francesa", "Espresso", "Moka (italiana)"]
+    },
+    {
+      "id": "kit-regalo",
+      "nombre": "Kit Regalo Café 24",
+      "descripcion": "Café 250 g + taza de cerámica + filtro para método",
+      "etiqueta": "Ideal para regalar",
+      "imagen": "assets/img/demo-kit.jpg",
+      "categoria": "Regalos",
+      "activo": true,
+      "presentaciones": [
+        { "nombre": "Kit", "precio": 95000 }
+      ],
+      "moliendas": ["Grano entero", "Filtro / goteo"]
+    }
+  ]
+}

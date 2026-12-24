@@ -4,26 +4,46 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>¡Gracias por tu pedido! · Café 24</title>
+  <title>Tu pedido · Café 24</title>
   <link rel="icon" type="image/png" href="../assets/img/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/styles.css">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=2">
 </head>
 <body>
   <main class="thanks">
     <div>
       <img src="../assets/img/emblema.svg" alt="Café 24" width="140" height="140">
-      <h1>¡Gracias por tu pedido!</h1>
-      <p>Recibimos tu compra. Molemos tu café justo antes de enviarlo y te escribiremos al correo con los detalles de la entrega.</p>
+      <span class="thanks__status" data-status>Pago recibido</span>
+      <h1 data-title>¡Gracias por tu pedido!</h1>
+      <p data-text>Recibimos tu pago. Molemos tu café justo antes de enviarlo y te escribiremos al correo con los detalles de la entrega.</p>
+      <p class="thanks__ref" data-ref hidden></p>
       <p class="tagline">El Sabor del Tiempo</p>
       <br>
       <a class="btn btn--primary" href="../">Volver a la tienda</a>
     </div>
   </main>
   <script>
-    try { localStorage.removeItem("cafe24_cart_v1"); } catch (e) {}
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var estado = q.get("estado") || "";
+      var mp = q.get("collection_status") || q.get("status") || "";
+      var ref = q.get("external_reference") || "";
+      var pending = estado === "pendiente" || mp === "pending" || mp === "in_process";
+      if (pending) {
+        document.querySelector("[data-status]").textContent = "Pago pendiente";
+        document.querySelector("[data-status]").classList.add("is-pending");
+        document.querySelector("[data-title]").textContent = "Tu pedido está reservado";
+        document.querySelector("[data-text]").textContent = "Tu pago está en proceso. Si elegiste Efecty, paga en cualquier punto con el código que te dio Mercado Pago. Apenas se confirme el pago te escribiremos al correo y preparamos tu café.";
+      }
+      if (/^C24-\d{6}-[A-F0-9]{6}$/.test(ref)) {
+        var el = document.querySelector("[data-ref]");
+        el.textContent = "Número de pedido: " + ref;
+        el.hidden = false;
+      }
+      try { localStorage.removeItem("cafe24_cart_v2"); localStorage.removeItem("cafe24_cart_v1"); } catch (e) {}
+    })();
   </script>
 </body>
 </html>

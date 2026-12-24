@@ -193,14 +193,15 @@ h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
 .drawer__panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(420px, 100%); background: var(--crema); display: flex; flex-direction: column; transform: translateX(100%); transition: transform .25s ease; }
 .drawer.is-open .drawer__backdrop { opacity: 1; }
 .drawer.is-open .drawer__panel { transform: none; }
-.drawer__head { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; border-bottom: 1px solid var(--crema-oscuro); }
-.drawer__head h2 { font-size: 24px; }
+.drawer__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 20px 24px; border-bottom: 1px solid var(--crema-oscuro); }
+.drawer__head h2 { font-size: 24px; flex: 1; }
 .icon-btn { border: 0; background: none; padding: 6px; cursor: pointer; color: var(--verde); }
 .drawer__body { flex: 1; overflow-y: auto; padding: 8px 24px; }
 .drawer__foot { padding: 20px 24px 24px; border-top: 1px solid var(--crema-oscuro); background: #fff; }
-.drawer__total { display: flex; justify-content: space-between; align-items: baseline; font-size: 18px; margin-bottom: 4px; }
+.drawer__row { display: flex; justify-content: space-between; font-size: 15px; color: var(--gris); margin-bottom: 6px; }
+.drawer__total { display: flex; justify-content: space-between; align-items: baseline; font-size: 18px; margin: 8px 0 16px; padding-top: 8px; border-top: 1px dashed var(--crema-oscuro); }
 .drawer__total strong { font-size: 22px; color: var(--verde); }
-.drawer__note { font-size: 13px; color: var(--gris); margin-bottom: 16px; }
+.drawer__note { font-size: 13px; color: var(--gris); margin: 0 0 6px; }
 .drawer__error { margin-top: 12px; font-size: 14px; color: #8a3b12; }
 .cart-empty { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 64px 0; text-align: center; color: var(--gris); }
 .cart-empty img { opacity: .5; }
@@ -286,3 +287,24 @@ h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
   .footer__legal { flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+/* Formulario de envío (checkout) */
+.checkout-form { display: flex; flex-direction: column; gap: 14px; padding-top: 20px; padding-bottom: 20px; }
+.checkout-form__intro { font-weight: 600; color: var(--verde); }
+.input { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--gris); }
+.input em { font-style: normal; font-weight: 400; }
+.input input, .input textarea { width: 100%; padding: 11px 14px; border: 1.5px solid var(--crema-oscuro); border-radius: 12px; background: #fff; font: inherit; font-size: 15px; font-weight: 400; color: var(--tinta); resize: vertical; }
+.input input:focus, .input textarea:focus { outline: none; border-color: var(--verde); box-shadow: 0 0 0 3px rgba(0, 76, 55, .12); }
+.input input.is-invalid, .input textarea.is-invalid { border-color: #b4532a; }
+.input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.pay-methods { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 12px; background: #fff; border: 1px solid var(--crema-oscuro); font-size: 13px; color: var(--gris); }
+.pay-methods strong { color: var(--tinta); font-size: 14px; }
+.drawer__foot.is-pay .btn { background: #009ee3; }
+.drawer__foot.is-pay .btn:hover { background: #0086c3; }
+@media (max-width: 420px) { .input-row { grid-template-columns: 1fr; } }
+
+/* Resultado de pago */
+.thanks__status { display: inline-block; margin-bottom: 16px; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; background: var(--crema-oscuro); color: var(--verde); }
+.thanks__status.is-pending { background: #fdf0d5; color: #8a5a00; }
+.thanks__ref { font-size: 15px !important; margin: 0 auto 8px !important; }

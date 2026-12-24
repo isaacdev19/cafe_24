@@ -1,23 +1,44 @@
 # Café 24 – Tienda online
 
-Sitio estático (HTML, CSS y JavaScript) de la tienda de Café 24, basado en el diseño de Figma
-y el manual de marca. El catálogo, el carrito y el pago funcionan con **Hostinger Ecommerce**
-(canal de ventas personalizado, Storefront API v2) y el pago se hace en el checkout seguro de Hostinger.
+Sitio de la tienda de Café 24 (HTML, CSS y JavaScript) con pagos por **Mercado Pago Checkout Pro**
+mediante un pequeño backend en PHP que corre en el mismo hosting de Hostinger.
 
 ## Estructura
 - `index.html` – página principal (escritorio y móvil).
-- `gracias/` – página de confirmación después del pago.
-- `assets/css/styles.css` – estilos con los colores y tipografías de la marca.
-- `assets/js/config.js` – **configuración editable**: canal de ventas, WhatsApp, correo, modo vista previa.
-- `assets/js/app.js` – catálogo, selector de presentación/molienda, carrito y checkout.
-- `assets/img/` – logo en vector, foto de portada e imágenes de vista previa.
+- `data/productos.json` – **catálogo editable**: productos, presentaciones con precio, moliendas y envío.
+- `assets/js/config.js` – WhatsApp, correo y rutas.
+- `assets/js/app.js` – catálogo, carrito, formulario de envío y redirección al pago.
+- `api/crear-pago.php` – valida el carrito con los precios del servidor, guarda el pedido y crea la preferencia de pago.
+- `api/webhook.php` – recibe las notificaciones de Mercado Pago, verifica la firma, consulta el pago y avisa por correo.
+- `gracias/` – página de resultado (pago aprobado o pendiente).
+
+## Configurar Mercado Pago (una sola vez)
+Las llaves **no van en el repositorio**. Crea este archivo en el servidor, fuera de `public_html`:
+
+```
+/home/<usuario>/domains/cafe24.com.co/cafe24-privado/config.php
+```
+
+```php
+<?php
+return [
+    'mp_access_token'       => 'APP_USR-...',    // Credenciales de producción → Access Token
+    'mp_webhook_secret'     => '...',            // Webhooks → Clave secreta
+    'email_pedidos'         => 'comercial@cafe24.com.co',
+    'email_remitente'       => 'comercial@cafe24.com.co',
+    'permitir_vista_previa' => false,            // true solo para probar con credenciales de prueba
+];
+```
+
+En Mercado Pago Developers → tu aplicación → **Webhooks**, registra la URL
+`https://cafe24.com.co/api/webhook.php` con el evento **Pagos**.
+
+Los pedidos se guardan como archivos JSON en `cafe24-privado/pedidos/` y el registro de errores en `cafe24-privado/registro.log`.
+
+## Antes de vender
+- Reemplazar los productos de ejemplo en `data/productos.json` y poner `"vista_previa": false`.
+- Definir el envío en `data/productos.json` (`por_confirmar`, `costo`, `gratis_desde`).
+- Agregar el número de WhatsApp en `assets/js/config.js`.
 
 ## Publicación
-Hostinger despliega la rama `main` en la carpeta pública del sitio (sitio estático, sin compilación).
-
-## Pendiente antes de lanzar
-- Cargar los productos reales en la tienda (opciones *Presentación* y *Molienda*) y poner
-  `showDemoWhenEmpty: false` en `config.js`.
-- Conectar la pasarela de pago y el costo de envío en el panel de la tienda.
-- Agregar el número de WhatsApp en `config.js`.
-- Registrar el dominio final como URL del canal de ventas.
+Hostinger toma la rama `main` del repositorio y la publica en `public_html`.

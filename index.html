@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/styles.css?v=2">
 </head>
 <body>
   <a class="skip" href="#tienda">Ir a la tienda</a>
@@ -86,7 +86,7 @@
         <li><span class="benefit__icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></span><span><strong>100% colombiano</strong><small>Cafés de origen seleccionados</small></span></li>
         <li><span class="benefit__icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></svg></span><span><strong>Recién molido</strong><small>Molemos tu café justo antes de enviarlo</small></span></li>
         <li><span class="benefit__icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg></span><span><strong>Envíos a todo el país</strong><small>Recíbelo en la puerta de tu casa</small></span></li>
-        <li><span class="benefit__icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg></span><span><strong>Paga como prefieras</strong><small>Pago en línea seguro</small></span></li>
+        <li><span class="benefit__icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg></span><span><strong>Paga como prefieras</strong><small>Tarjeta, PSE, Efecty o Mercado Pago</small></span></li>
       </ul>
     </section>
 
@@ -127,7 +127,7 @@
         </div>
         <ol class="steps__list">
           <li><span class="step__num">1</span><h3>Elige tu café</h3><p>Explora la tienda, escoge presentación y molienda, y agrégalo al carrito.</p></li>
-          <li><span class="step__num">2</span><h3>Paga seguro</h3><p>Finaliza la compra en nuestra pasarela de pago segura.</p></li>
+          <li><span class="step__num">2</span><h3>Paga seguro</h3><p>Paga con tarjeta, PSE, Efecty o tu cuenta Mercado Pago en su página segura.</p></li>
           <li><span class="step__num">3</span><h3>Recíbelo en casa</h3><p>Te avisamos cuando tu pedido vaya en camino para que lo sigas hasta tu puerta.</p></li>
         </ol>
       </div>
@@ -184,24 +184,49 @@
     <div class="drawer__backdrop" data-close-cart></div>
     <aside class="drawer__panel" role="dialog" aria-modal="true" aria-labelledby="cart-title">
       <div class="drawer__head">
+        <button class="icon-btn" type="button" data-back-cart aria-label="Volver al carrito" hidden>
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
         <h2 id="cart-title">Tu carrito</h2>
         <button class="icon-btn" type="button" data-close-cart aria-label="Cerrar carrito">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
       <div class="drawer__body" data-cart-items></div>
-      <div class="drawer__foot">
-        <div class="drawer__total"><span>Subtotal</span><strong data-cart-total>$0</strong></div>
-        <p class="drawer__note">El envío se calcula al finalizar la compra.</p>
-        <button class="btn btn--primary btn--block" type="button" data-checkout>Finalizar compra</button>
-        <p class="drawer__error" data-checkout-error hidden></p>
+      <form class="drawer__body checkout-form" data-checkout-form novalidate hidden autocomplete="on">
+        <p class="checkout-form__intro">¿A dónde te enviamos tu café?</p>
+        <label class="input"><span>Nombre completo</span><input name="nombre" required minlength="3" maxlength="80" autocomplete="name"></label>
+        <div class="input-row">
+          <label class="input"><span>Correo</span><input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+          <label class="input"><span>Celular</span><input name="telefono" type="tel" required minlength="7" maxlength="20" autocomplete="tel" inputmode="tel"></label>
+        </div>
+        <label class="input"><span>Cédula o NIT <em>(opcional, para tu factura)</em></span><input name="documento" maxlength="20" inputmode="numeric"></label>
+        <div class="input-row">
+          <label class="input"><span>Departamento</span><input name="departamento" maxlength="60" autocomplete="address-level1"></label>
+          <label class="input"><span>Ciudad</span><input name="ciudad" required minlength="2" maxlength="60" autocomplete="address-level2"></label>
+        </div>
+        <label class="input"><span>Dirección</span><input name="direccion" required minlength="5" maxlength="160" autocomplete="street-address" placeholder="Calle, número, apto o barrio"></label>
+        <label class="input"><span>Notas para la entrega <em>(opcional)</em></span><textarea name="notas" rows="2" maxlength="300"></textarea></label>
+        <label class="hp" aria-hidden="true">No llenar<input name="website" tabindex="-1" autocomplete="off"></label>
+        <div class="pay-methods">
+          <strong>Pago seguro con Mercado Pago</strong>
+          <span>Tarjeta de crédito o débito, PSE, Efecty o saldo Mercado Pago</span>
+        </div>
+      </form>
+      <div class="drawer__foot" data-cart-foot>
+        <div class="drawer__row"><span>Subtotal</span><span data-cart-subtotal>$0</span></div>
+        <div class="drawer__row"><span>Envío</span><span data-cart-shipping>—</span></div>
+        <p class="drawer__note" data-shipping-note hidden></p>
+        <div class="drawer__total"><span>Total</span><strong data-cart-total>$0</strong></div>
+        <button class="btn btn--primary btn--block" type="button" data-checkout>Continuar</button>
+        <p class="drawer__error" data-checkout-error role="alert" hidden></p>
       </div>
     </aside>
   </div>
 
   <div class="toast" data-toast role="status" aria-live="polite" hidden></div>
 
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/app.js"></script>
+  <script src="assets/js/config.js?v=2"></script>
+  <script src="assets/js/app.js?v=2"></script>
 </body>
 </html>

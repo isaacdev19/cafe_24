@@ -1,0 +1,4 @@
+# Solo se pueden llamar los dos puntos de entrada públicos
+<FilesMatch "^_">
+  Require all denied
+</FilesMatch>
