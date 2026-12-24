@@ -392,9 +392,9 @@ h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
   .card:hover { transform: translateY(-6px); box-shadow: 0 18px 40px rgba(0, 51, 33, .12); }
   .card:hover .card__media > img:first-child { transform: scale(1.04); }
 }
-/* Portada: los productos flotan suavemente */
-.hero__img img:first-child { animation: heroFloat 7s ease-in-out infinite; transform-origin: 50% 80%; }
-@keyframes heroFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+/* Portada: acercamiento lento de la foto */
+.hero__img img:first-child { animation: heroZoom 16s ease-in-out infinite alternate; transform-origin: 60% 60%; }
+@keyframes heroZoom { from { transform: scale(1); } to { transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .hero__img img:first-child { animation: none; } }
 .hero { min-height: auto; }
 .hero h1 { text-wrap: balance; }
