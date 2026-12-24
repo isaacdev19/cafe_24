@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Finalizar compra · Café 24</title>
+  <meta name="theme-color" content="#004C37">
+  <link rel="icon" type="image/png" href="/assets/img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/styles.css?v=6">
+</head>
+<body data-page="checkout">
+  <header class="header header--checkout">
+    <div class="container header__inner">
+      <a class="logo" href="/" aria-label="Café 24, volver a la tienda">
+        <img src="/assets/img/emblema.svg" alt="" width="52" height="52">
+        <span class="logo__text"><strong>CAFÉ 24</strong><em>El Sabor del Tiempo</em></span>
+      </a>
+      <span class="secure">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Compra segura
+      </span>
+    </div>
+  </header>
+
+  <main class="checkout">
+    <div class="container">
+      <a class="checkout__back" href="/#tienda">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        Volver a la tienda
+      </a>
+      <h1 class="checkout__title">Finalizar compra</h1>
+
+      <div class="checkout__empty" data-checkout-empty hidden>
+        <img src="/assets/img/emblema.svg" alt="" width="96" height="96">
+        <p>Tu carrito está vacío.</p>
+        <a class="btn btn--primary" href="/#tienda">Ver nuestro café</a>
+      </div>
+
+      <div class="checkout__grid" data-checkout-grid hidden>
+        <form class="checkout__form" id="checkout-form" data-checkout-form novalidate autocomplete="on">
+          <section class="panel">
+            <h2 class="panel__title"><span class="panel__num">1</span>Tus datos</h2>
+            <label class="input"><span>Nombre completo</span><input name="nombre" required minlength="3" maxlength="80" autocomplete="name"></label>
+            <div class="input-row">
+              <label class="input"><span>Correo</span><input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+              <label class="input"><span>Celular</span><input name="telefono" type="tel" required minlength="7" maxlength="20" autocomplete="tel" inputmode="tel"></label>
+            </div>
+            <label class="input"><span>Cédula o NIT <em>(opcional, para tu factura)</em></span><input name="documento" maxlength="20" inputmode="numeric"></label>
+          </section>
+
+          <section class="panel">
+            <h2 class="panel__title"><span class="panel__num">2</span>Dirección de envío</h2>
+            <div class="input-row">
+              <label class="input"><span>Departamento</span><input name="departamento" maxlength="60" autocomplete="address-level1"></label>
+              <label class="input"><span>Ciudad</span><input name="ciudad" required minlength="2" maxlength="60" autocomplete="address-level2"></label>
+            </div>
+            <label class="input"><span>Dirección</span><input name="direccion" required minlength="5" maxlength="160" autocomplete="street-address" placeholder="Calle, número, apto o barrio"></label>
+            <label class="input"><span>Notas para la entrega <em>(opcional)</em></span><textarea name="notas" rows="2" maxlength="300" placeholder="Ej. dejar en portería"></textarea></label>
+            <label class="hp" aria-hidden="true">No llenar<input name="website" tabindex="-1" autocomplete="off"></label>
+          </section>
+
+          <section class="panel">
+            <h2 class="panel__title"><span class="panel__num">3</span>Pago</h2>
+            <div class="pay-methods pay-methods--lg">
+              <strong>Mercado Pago</strong>
+              <span>Al continuar te llevamos a la página segura de Mercado Pago para pagar con tarjeta de crédito o débito, PSE, Efecty o saldo Mercado Pago.</span>
+            </div>
+          </section>
+        </form>
+
+        <aside class="summary" aria-labelledby="summary-title">
+          <div class="summary__card">
+            <h2 id="summary-title" class="summary__title">Resumen del pedido</h2>
+            <div class="summary__items" data-summary-items></div>
+            <div class="summary__rows">
+              <div class="drawer__row"><span>Subtotal</span><span data-cart-subtotal>$0</span></div>
+              <div class="drawer__row"><span>Envío</span><span data-cart-shipping>—</span></div>
+              <p class="drawer__note" data-shipping-note hidden></p>
+              <div class="drawer__total"><span>Total</span><strong data-cart-total>$0</strong></div>
+            </div>
+            <button class="btn btn--primary btn--block btn--mp" type="submit" form="checkout-form" data-pay>Pagar con Mercado Pago</button>
+            <p class="drawer__error" data-checkout-error role="alert" hidden></p>
+            <p class="summary__legal">Al pagar aceptas nuestros términos de venta. Tus datos solo se usan para procesar y entregar tu pedido.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" data-toast role="status" aria-live="polite" hidden></div>
+
+  <script src="/assets/js/config.js?v=3"></script>
+  <script src="/assets/js/app.js?v=5"></script>
+</body>
+</html>

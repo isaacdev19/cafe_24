@@ -13,9 +13,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/styles.css?v=5">
+  <link rel="stylesheet" href="assets/css/styles.css?v=6">
 </head>
-<body>
+<body data-page="tienda">
   <a class="skip" href="#tienda">Ir a la tienda</a>
 
   <div class="topbar">
@@ -184,49 +184,25 @@
     <div class="drawer__backdrop" data-close-cart></div>
     <aside class="drawer__panel" role="dialog" aria-modal="true" aria-labelledby="cart-title">
       <div class="drawer__head">
-        <button class="icon-btn" type="button" data-back-cart aria-label="Volver al carrito" hidden>
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-        </button>
         <h2 id="cart-title">Tu carrito</h2>
         <button class="icon-btn" type="button" data-close-cart aria-label="Cerrar carrito">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
       <div class="drawer__body" data-cart-items></div>
-      <form class="drawer__body checkout-form" data-checkout-form novalidate hidden autocomplete="on">
-        <p class="checkout-form__intro">¿A dónde te enviamos tu café?</p>
-        <label class="input"><span>Nombre completo</span><input name="nombre" required minlength="3" maxlength="80" autocomplete="name"></label>
-        <div class="input-row">
-          <label class="input"><span>Correo</span><input name="email" type="email" required maxlength="120" autocomplete="email"></label>
-          <label class="input"><span>Celular</span><input name="telefono" type="tel" required minlength="7" maxlength="20" autocomplete="tel" inputmode="tel"></label>
-        </div>
-        <label class="input"><span>Cédula o NIT <em>(opcional, para tu factura)</em></span><input name="documento" maxlength="20" inputmode="numeric"></label>
-        <div class="input-row">
-          <label class="input"><span>Departamento</span><input name="departamento" maxlength="60" autocomplete="address-level1"></label>
-          <label class="input"><span>Ciudad</span><input name="ciudad" required minlength="2" maxlength="60" autocomplete="address-level2"></label>
-        </div>
-        <label class="input"><span>Dirección</span><input name="direccion" required minlength="5" maxlength="160" autocomplete="street-address" placeholder="Calle, número, apto o barrio"></label>
-        <label class="input"><span>Notas para la entrega <em>(opcional)</em></span><textarea name="notas" rows="2" maxlength="300"></textarea></label>
-        <label class="hp" aria-hidden="true">No llenar<input name="website" tabindex="-1" autocomplete="off"></label>
-        <div class="pay-methods">
-          <strong>Pago seguro con Mercado Pago</strong>
-          <span>Tarjeta de crédito o débito, PSE, Efecty o saldo Mercado Pago</span>
-        </div>
-      </form>
       <div class="drawer__foot" data-cart-foot>
-        <div class="drawer__row"><span>Subtotal</span><span data-cart-subtotal>$0</span></div>
-        <div class="drawer__row"><span>Envío</span><span data-cart-shipping>—</span></div>
-        <p class="drawer__note" data-shipping-note hidden></p>
-        <div class="drawer__total"><span>Total</span><strong data-cart-total>$0</strong></div>
-        <button class="btn btn--primary btn--block" type="button" data-checkout>Continuar</button>
-        <p class="drawer__error" data-checkout-error role="alert" hidden></p>
+        <div class="drawer__total"><span>Subtotal</span><strong data-cart-subtotal>$0</strong></div>
+        <p class="drawer__note">El envío y el pago se completan en el siguiente paso.</p>
+        <a class="btn btn--primary btn--block" href="/checkout/" data-go-checkout>Finalizar compra
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+        <button class="link-btn drawer__keep" type="button" data-close-cart>Seguir comprando</button>
       </div>
     </aside>
   </div>
 
   <div class="toast" data-toast role="status" aria-live="polite" hidden></div>
 
-  <script src="assets/js/config.js?v=2"></script>
-  <script src="assets/js/app.js?v=4"></script>
+  <script src="assets/js/config.js?v=3"></script>
+  <script src="assets/js/app.js?v=5"></script>
 </body>
 </html>

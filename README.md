@@ -7,7 +7,8 @@ mediante un pequeño backend en PHP que corre en el mismo hosting de Hostinger.
 - `index.html` – página principal (escritorio y móvil).
 - `data/productos.json` – **catálogo editable**: productos, presentaciones con precio, moliendas y envío.
 - `assets/js/config.js` – WhatsApp, correo y rutas.
-- `assets/js/app.js` – catálogo, carrito, formulario de envío y redirección al pago.
+- `assets/js/app.js` – catálogo, carrito lateral (vista previa) y página de checkout con redirección al pago.
+- `checkout/` – página de finalizar compra: datos, dirección de envío, resumen del pedido y botón de pago.
 - `api/crear-pago.php` – valida el carrito con los precios del servidor, guarda el pedido y crea la order de pago (`POST /v1/orders`).
 - `api/webhook.php` – recibe las notificaciones (evento *Order*), verifica la firma, consulta la order (`GET /v1/orders/{id}`) y avisa por correo.
 - `gracias/` – página de resultado (pago aprobado o pendiente).

@@ -1,18 +1,15 @@
 /* Café 24 – tienda online
-   Catálogo: data/productos.json · Pago: Mercado Pago Checkout Pro (api/crear-pago.php).
+   Catálogo: /data/productos.json · Pago: Mercado Pago Checkout Pro (/api/crear-pago.php).
+   Páginas: tienda (index.html, con carrito lateral de vista previa) y checkout (/checkout/).
    El carrito vive en el navegador; el servidor recalcula los precios antes de cobrar. */
 (function () {
   "use strict";
 
   var CFG = window.CAFE24_CONFIG || {};
   var CART_KEY = "cafe24_cart_v2";
+  var PAGE = document.body.getAttribute("data-page") || "tienda";
 
-  var state = {
-    catalog: null,
-    products: [],
-    filter: "all",
-    step: "cart"   // "cart" | "datos"
-  };
+  var state = { catalog: null, products: [], filter: "all" };
 
   /* ---------- utilidades ---------- */
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
@@ -26,14 +23,19 @@
     try { return new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(v); }
     catch (e) { return "$" + Math.round(v).toLocaleString("es-CO"); }
   }
+  function asset(path) {
+    if (!path) return "";
+    return /^(https?:)?\/\//.test(path) || path.charAt(0) === "/" ? path : "/" + path;
+  }
   function toast(msg) {
     var t = $("[data-toast]"); if (!t) return;
     t.textContent = msg; t.hidden = false; t.classList.add("is-in");
     clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove("is-in"); setTimeout(function () { t.hidden = true; }, 250); }, 2600);
   }
   function lineKey(l) { return l.producto + "|" + l.presentacion + "|" + l.molienda; }
+  function lineDetail(l) { return [l.presentacion, l.molienda].filter(Boolean).join(" · "); }
 
-  /* ---------- contacto ---------- */
+  /* ---------- contacto y menú ---------- */
   function setupContactLinks() {
     $$("[data-whatsapp]").forEach(function (a) {
       var text = a.getAttribute("data-wa-text") || CFG.whatsappText || "";
@@ -48,7 +50,6 @@
     if (lbl && CFG.whatsapp) lbl.textContent = "WhatsApp +" + CFG.whatsapp.replace(/^(\d{2})(\d{3})(\d{3})(\d+)$/, "$1 $2 $3 $4");
     $$("[data-year]").forEach(function (y) { y.textContent = new Date().getFullYear(); });
   }
-
   function setupMenu() {
     var btn = $("[data-menu]"), nav = $("#nav");
     if (!btn || !nav) return;
@@ -61,7 +62,7 @@
 
   /* ---------- catálogo ---------- */
   async function loadCatalog() {
-    var r = await fetch(CFG.catalogUrl || "data/productos.json", { cache: "no-cache" });
+    var r = await fetch(CFG.catalogUrl || "/data/productos.json", { cache: "no-cache" });
     if (!r.ok) throw new Error("HTTP " + r.status);
     var data = await r.json();
     state.catalog = data;
@@ -69,11 +70,71 @@
   }
   function findProduct(id) { return state.products.filter(function (p) { return p.id === id; })[0] || null; }
   function priceOf(p, presentacion) {
-    var o = (p.presentaciones || []).filter(function (x) { return x.nombre === presentacion; })[0];
+    var o = ((p && p.presentaciones) || []).filter(function (x) { return x.nombre === presentacion; })[0];
     return o ? o.precio : null;
   }
 
-  /* ---------- render tienda ---------- */
+  /* ---------- carrito (compartido) ---------- */
+  function readCart() {
+    try { var c = JSON.parse(localStorage.getItem(CART_KEY) || "[]"); return Array.isArray(c) ? c : []; } catch (e) { return []; }
+  }
+  function validLines() {
+    return readCart().filter(function (l) {
+      var p = findProduct(l.producto);
+      if (!p || priceOf(p, l.presentacion) == null) return false;
+      var mol = p.moliendas || [];
+      return mol.length ? mol.indexOf(l.molienda) !== -1 : !l.molienda;
+    });
+  }
+  function writeCart(c) {
+    try { localStorage.setItem(CART_KEY, JSON.stringify(c)); } catch (e) { /* sin almacenamiento */ }
+    render();
+  }
+  function addToCart(sel, qty) {
+    var c = readCart(), k = lineKey(sel);
+    var line = c.filter(function (l) { return lineKey(l) === k; })[0];
+    if (line) line.cantidad = Math.min(20, line.cantidad + qty);
+    else c.push({ producto: sel.producto, presentacion: sel.presentacion, molienda: sel.molienda, cantidad: qty });
+    writeCart(c);
+  }
+  function setQty(key, qty) {
+    writeCart(readCart().map(function (l) { if (lineKey(l) === key) l.cantidad = qty; return l; }).filter(function (l) { return l.cantidad > 0; }));
+  }
+  function totals(lines) {
+    var subtotal = lines.reduce(function (s, l) { return s + priceOf(findProduct(l.producto), l.presentacion) * l.cantidad; }, 0);
+    var env = (state.catalog && state.catalog.envio) || {};
+    var porConfirmar = !!env.por_confirmar;
+    var envio = porConfirmar ? 0 : (env.costo || 0);
+    if (!porConfirmar && env.gratis_desde != null && subtotal >= env.gratis_desde) envio = 0;
+    return { subtotal: subtotal, envio: envio, porConfirmar: porConfirmar, total: subtotal + envio, texto: env.texto_por_confirmar || "" };
+  }
+  function linesHTML(lines, compact) {
+    return lines.map(function (l) {
+      var p = findProduct(l.producto), price = priceOf(p, l.presentacion), k = lineKey(l);
+      return '<div class="line' + (compact ? " line--compact" : "") + '">' +
+        '<div class="line__img">' + (p.imagen ? '<img src="' + esc(asset(p.imagen)) + '" alt="" loading="lazy">' : '<img src="/assets/img/emblema.svg" alt="">') + "</div>" +
+        '<div class="line__info"><strong>' + esc(p.nombre) + "</strong><small>" + esc(lineDetail(l)) + "</small>" +
+        '<div class="qty"><button type="button" aria-label="Quitar uno" data-qty="' + esc(k) + '" data-d="-1">−</button><span>' + l.cantidad + '</span><button type="button" aria-label="Agregar uno" data-qty="' + esc(k) + '" data-d="1">+</button></div></div>' +
+        '<div class="line__right"><strong>' + money(price * l.cantidad) + '</strong><button type="button" class="link-btn" data-remove="' + esc(k) + '">Quitar</button></div>' +
+        "</div>";
+    }).join("");
+  }
+  function bindLines(root) {
+    $$("[data-qty]", root).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var k = b.getAttribute("data-qty");
+        var line = readCart().filter(function (l) { return lineKey(l) === k; })[0];
+        if (line) setQty(k, Math.min(20, line.cantidad + parseInt(b.getAttribute("data-d"), 10)));
+      });
+    });
+    $$("[data-remove]", root).forEach(function (b) { b.addEventListener("click", function () { setQty(b.getAttribute("data-remove"), 0); }); });
+  }
+  function updateCount(lines) {
+    var count = lines.reduce(function (n, l) { return n + l.cantidad; }, 0);
+    $$("[data-cart-count]").forEach(function (el) { el.textContent = count; el.classList.toggle("is-empty", count === 0); });
+  }
+
+  /* ================= Página: tienda ================= */
   function renderFilters() {
     var box = $("[data-filters]"); if (!box) return;
     var cats = [];
@@ -101,9 +162,9 @@
         mol.map(function (m) { return "<option>" + esc(m) + "</option>"; }).join("") +
         '</select><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></label>'
       : "";
-    var img = p.imagen ? '<img src="' + esc(p.imagen) + '" alt="' + esc(p.nombre) + '" loading="lazy" onerror="this.parentNode.classList.add(\'is-empty\'); this.remove();">' : "";
+    var img = p.imagen ? '<img src="' + esc(asset(p.imagen)) + '" alt="' + esc(p.nombre) + '" loading="lazy" onerror="this.parentNode.classList.add(\'is-empty\'); this.remove();">' : "";
     return '<article class="card" data-product="' + esc(p.id) + '">' +
-      '<div class="card__media' + (p.imagen ? "" : " is-empty") + '">' + img + '<img class="card__placeholder" src="assets/img/emblema.svg" alt="" aria-hidden="true">' +
+      '<div class="card__media' + (p.imagen ? "" : " is-empty") + '">' + img + '<img class="card__placeholder" src="/assets/img/emblema.svg" alt="" aria-hidden="true">' +
       (p.etiqueta ? '<span class="ribbon">' + esc(p.etiqueta) + "</span>" : "") + "</div>" +
       '<div class="card__body"><h3>' + esc(p.nombre) + "</h3>" +
       (p.descripcion ? '<p class="card__desc">' + esc(p.descripcion) + "</p>" : "") +
@@ -112,22 +173,17 @@
       '<button type="button" class="btn btn--primary btn--sm" data-add><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Agregar</button></div>' +
       "</div></article>";
   }
-
   function cardSelection(card, p) {
     var active = $(".size-chip.is-active", card);
     var pres = active ? active.getAttribute("data-pres") : (p.presentaciones[0] && p.presentaciones[0].nombre);
     var sel = $("[data-mol]", card);
-    var mol = sel ? sel.value : (p.moliendas && p.moliendas[0]) || "";
-    return { producto: p.id, presentacion: pres, molienda: mol };
+    return { producto: p.id, presentacion: pres, molienda: sel ? sel.value : "" };
   }
-
   function updateCard(card, p) {
-    var s = cardSelection(card, p);
-    var price = priceOf(p, s.presentacion);
+    var s = cardSelection(card, p), price = priceOf(p, s.presentacion);
     $("[data-price]", card).textContent = price != null ? money(price) : "—";
     $("[data-unit]", card).textContent = "COP" + (s.presentacion ? " · " + s.presentacion : "");
   }
-
   function renderProducts() {
     var grid = $("[data-products]"); if (!grid) return;
     var items = state.products.filter(function (p) { return state.filter === "all" || p.categoria === state.filter; });
@@ -148,158 +204,100 @@
       $("[data-add]", card).addEventListener("click", function () {
         addToCart(cardSelection(card, p), 1);
         toast(p.nombre + " agregado al carrito");
+        openCart();
       });
     });
   }
 
-  /* ---------- carrito ---------- */
-  function readCart() {
-    try { var c = JSON.parse(localStorage.getItem(CART_KEY) || "[]"); return Array.isArray(c) ? c : []; } catch (e) { return []; }
-  }
-  function validLines() {
-    return readCart().filter(function (l) {
-      var p = findProduct(l.producto);
-      var mol = p && (p.moliendas || []);
-      return p && priceOf(p, l.presentacion) != null && (mol.length ? mol.indexOf(l.molienda) !== -1 : !l.molienda);
-    });
-  }
-  function writeCart(c) {
-    try { localStorage.setItem(CART_KEY, JSON.stringify(c)); } catch (e) { /* sin almacenamiento */ }
-    renderCart();
-  }
-  function addToCart(sel, qty) {
-    var c = readCart(), k = lineKey(sel);
-    var line = c.filter(function (l) { return lineKey(l) === k; })[0];
-    if (line) line.cantidad = Math.min(20, line.cantidad + qty);
-    else c.push({ producto: sel.producto, presentacion: sel.presentacion, molienda: sel.molienda, cantidad: qty });
-    writeCart(c);
-  }
-  function setQty(key, qty) {
-    writeCart(readCart().map(function (l) { if (lineKey(l) === key) l.cantidad = qty; return l; }).filter(function (l) { return l.cantidad > 0; }));
-  }
-  function totals(lines) {
-    var subtotal = lines.reduce(function (s, l) { return s + priceOf(findProduct(l.producto), l.presentacion) * l.cantidad; }, 0);
-    var env = (state.catalog && state.catalog.envio) || {};
-    var porConfirmar = !!env.por_confirmar;
-    var envio = porConfirmar ? 0 : (env.costo || 0);
-    if (!porConfirmar && env.gratis_desde != null && subtotal >= env.gratis_desde) envio = 0;
-    return { subtotal: subtotal, envio: envio, porConfirmar: porConfirmar, total: subtotal + envio, texto: env.texto_por_confirmar || "" };
-  }
-
-  function renderCart() {
+  function renderDrawer() {
     var lines = validLines();
-    var count = lines.reduce(function (n, l) { return n + l.cantidad; }, 0);
-    $$("[data-cart-count]").forEach(function (el) { el.textContent = count; el.classList.toggle("is-empty", count === 0); });
-    if (!lines.length) state.step = "cart";
-    var body = $("[data-cart-items]"), foot = $("[data-cart-foot]"), form = $("[data-checkout-form]"), title = $("#cart-title"), back = $("[data-back-cart]");
-    if (!body) return;
-    var t = totals(lines);
-
-    body.hidden = state.step !== "cart";
-    form.hidden = state.step !== "datos";
-    back.hidden = state.step !== "datos";
-    title.textContent = state.step === "datos" ? "Datos de envío" : "Tu carrito";
-
+    updateCount(lines);
+    var body = $("[data-cart-items]"); if (!body) return;
     if (!lines.length) {
-      body.innerHTML = '<div class="cart-empty"><img src="assets/img/emblema.svg" alt="" width="72" height="72"><p>Tu carrito está vacío.</p><a class="btn btn--outline btn--sm" href="#tienda" data-close-cart>Ver café</a></div>';
+      body.innerHTML = '<div class="cart-empty"><img src="/assets/img/emblema.svg" alt="" width="72" height="72"><p>Tu carrito está vacío.</p><a class="btn btn--outline btn--sm" href="#tienda" data-close-cart>Ver café</a></div>';
       bindClose(body);
     } else {
-      body.innerHTML = lines.map(function (l) {
-        var p = findProduct(l.producto), price = priceOf(p, l.presentacion), k = lineKey(l);
-        return '<div class="line">' +
-          '<div class="line__img">' + (p.imagen ? '<img src="' + esc(p.imagen) + '" alt="" loading="lazy">' : '<img src="assets/img/emblema.svg" alt="">') + "</div>" +
-          '<div class="line__info"><strong>' + esc(p.nombre) + "</strong><small>" + esc([l.presentacion, l.molienda].filter(Boolean).join(" · ")) + "</small>" +
-          '<div class="qty"><button type="button" aria-label="Quitar uno" data-qty="' + esc(k) + '" data-d="-1">−</button><span>' + l.cantidad + '</span><button type="button" aria-label="Agregar uno" data-qty="' + esc(k) + '" data-d="1">+</button></div></div>' +
-          '<div class="line__right"><strong>' + money(price * l.cantidad) + '</strong><button type="button" class="link-btn" data-remove="' + esc(k) + '">Quitar</button></div>' +
-          "</div>";
-      }).join("");
-      $$("[data-qty]", body).forEach(function (b) {
-        b.addEventListener("click", function () {
-          var k = b.getAttribute("data-qty");
-          var line = readCart().filter(function (l) { return lineKey(l) === k; })[0];
-          if (line) setQty(k, Math.min(20, line.cantidad + parseInt(b.getAttribute("data-d"), 10)));
-        });
-      });
-      $$("[data-remove]", body).forEach(function (b) { b.addEventListener("click", function () { setQty(b.getAttribute("data-remove"), 0); }); });
+      body.innerHTML = linesHTML(lines, false);
+      bindLines(body);
     }
+    $("[data-cart-subtotal]").textContent = money(totals(lines).subtotal);
+    var go = $("[data-go-checkout]");
+    go.classList.toggle("is-disabled", !lines.length);
+    go.setAttribute("aria-disabled", lines.length ? "false" : "true");
+  }
+  function openCart() {
+    var d = $("[data-drawer]"); if (!d) return;
+    d.hidden = false;
+    requestAnimationFrame(function () { d.classList.add("is-open"); });
+    document.body.classList.add("no-scroll");
+  }
+  function closeCart() {
+    var d = $("[data-drawer]"); if (!d) return;
+    d.classList.remove("is-open");
+    document.body.classList.remove("no-scroll");
+    setTimeout(function () { d.hidden = true; }, 250);
+  }
+  function bindClose(root) { $$("[data-close-cart]", root).forEach(function (b) { b.addEventListener("click", closeCart); }); }
 
+  /* ================= Página: checkout ================= */
+  var FIELD_LABELS = { nombre: "nombre completo", email: "correo", telefono: "celular", ciudad: "ciudad", direccion: "dirección" };
+
+  function renderCheckout() {
+    var lines = validLines();
+    var empty = $("[data-checkout-empty]"), grid = $("[data-checkout-grid]");
+    empty.hidden = lines.length > 0;
+    grid.hidden = lines.length === 0;
+    if (!lines.length) return;
+    var box = $("[data-summary-items]");
+    box.innerHTML = linesHTML(lines, true);
+    bindLines(box);
+    var t = totals(lines);
     $("[data-cart-subtotal]").textContent = money(t.subtotal);
     $("[data-cart-shipping]").textContent = t.porConfirmar ? "Por confirmar" : (t.envio === 0 ? "Gratis" : money(t.envio));
     $("[data-cart-total]").textContent = money(t.total);
     var note = $("[data-shipping-note]");
     note.textContent = t.porConfirmar ? t.texto : "";
     note.hidden = !t.porConfirmar;
-    var action = $("[data-checkout]");
-    action.disabled = !lines.length;
-    action.innerHTML = state.step === "datos"
-      ? "Pagar con Mercado Pago"
-      : 'Continuar <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
-    foot.classList.toggle("is-pay", state.step === "datos");
   }
-
-  function openCart() {
-    var d = $("[data-drawer]"); d.hidden = false;
-    requestAnimationFrame(function () { d.classList.add("is-open"); });
-    document.body.classList.add("no-scroll");
-    var close = $(".drawer__head [data-close-cart]"); if (close) close.focus();
-  }
-  function closeCart() {
-    var d = $("[data-drawer]"); d.classList.remove("is-open");
-    document.body.classList.remove("no-scroll");
-    setTimeout(function () { d.hidden = true; }, 250);
-  }
-  function bindClose(root) { $$("[data-close-cart]", root).forEach(function (b) { b.addEventListener("click", closeCart); }); }
-
-  /* ---------- pago ---------- */
-  var FIELD_LABELS = { nombre: "nombre completo", email: "correo", telefono: "celular", ciudad: "ciudad", direccion: "dirección" };
-
   function showError(msg) { var e = $("[data-checkout-error]"); e.textContent = msg; e.hidden = false; }
 
-  async function onCheckout() {
-    var err = $("[data-checkout-error]"); err.hidden = true;
-    if (state.step === "cart") {
-      state.step = "datos"; renderCart();
-      var first = $("[data-checkout-form] input"); if (first) first.focus();
-      return;
-    }
-    var form = $("[data-checkout-form]");
+  async function pay(e) {
+    if (e) e.preventDefault();
+    var form = $("[data-checkout-form]"), btn = $("[data-pay]"), err = $("[data-checkout-error]");
+    err.hidden = true;
     $$(".is-invalid", form).forEach(function (el) { el.classList.remove("is-invalid"); });
     if (!form.reportValidity()) return;
+    var lines = validLines();
+    if (!lines.length) { renderCheckout(); return; }
     var fd = new FormData(form), cliente = {};
     ["nombre", "email", "telefono", "documento", "departamento", "ciudad", "direccion", "notas", "website"].forEach(function (k) { cliente[k] = (fd.get(k) || "").toString().trim(); });
-    try { sessionStorage.setItem("cafe24_datos", JSON.stringify({ nombre: cliente.nombre, email: cliente.email, telefono: cliente.telefono, departamento: cliente.departamento, ciudad: cliente.ciudad, direccion: cliente.direccion })); } catch (e) {}
+    try { sessionStorage.setItem("cafe24_datos", JSON.stringify({ nombre: cliente.nombre, email: cliente.email, telefono: cliente.telefono, departamento: cliente.departamento, ciudad: cliente.ciudad, direccion: cliente.direccion })); } catch (x) {}
 
-    var btn = $("[data-checkout]");
     btn.disabled = true; btn.textContent = "Conectando con Mercado Pago…";
     try {
-      var r = await fetch(CFG.checkoutUrl || "api/crear-pago.php", {
+      var r = await fetch(CFG.checkoutUrl || "/api/crear-pago.php", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ items: validLines(), cliente: cliente, website: cliente.website })
+        body: JSON.stringify({ items: lines, cliente: cliente, website: cliente.website })
       });
       var data = await r.json().catch(function () { return {}; });
-      if (r.ok && data.init_point) {
-        try { sessionStorage.setItem("cafe24_pedido", data.pedido || ""); } catch (e) {}
-        window.location.href = data.init_point;
-        return;
-      }
+      if (r.ok && data.init_point) { window.location.href = data.init_point; return; }
       if (data.error === "datos" && data.campos) {
         data.campos.forEach(function (c) { var el = form.elements[c]; if (el) el.classList.add("is-invalid"); });
         showError("Revisa estos datos: " + data.campos.map(function (c) { return FIELD_LABELS[c] || c; }).join(", ") + ".");
       } else if (data.error === "vista_previa") {
         showError(data.mensaje);
       } else if (data.error === "carrito") {
-        showError("Algunos productos de tu carrito cambiaron. Revisa el carrito e intenta de nuevo.");
+        showError("Algunos productos de tu carrito cambiaron. Revisa el resumen e intenta de nuevo.");
       } else {
         showError(data.error || "No pudimos iniciar el pago. Intenta de nuevo o escríbenos.");
       }
-    } catch (e) {
+    } catch (x) {
       showError("No pudimos conectar con el servidor. Revisa tu conexión e intenta de nuevo.");
     }
-    btn.disabled = false; renderCart();
+    btn.disabled = false; btn.textContent = "Pagar con Mercado Pago";
   }
-
-  function prefillForm() {
+  function prefill() {
     try {
       var d = JSON.parse(sessionStorage.getItem("cafe24_datos") || "null"); if (!d) return;
       var form = $("[data-checkout-form]");
@@ -308,30 +306,34 @@
   }
 
   /* ---------- inicio ---------- */
+  function render() {
+    if (PAGE === "checkout") renderCheckout(); else renderDrawer();
+  }
+
   async function init() {
     setupContactLinks();
     setupMenu();
-    $$("[data-open-cart]").forEach(function (b) { b.addEventListener("click", function () { state.step = "cart"; renderCart(); openCart(); }); });
-    bindClose(document);
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("[data-drawer]").hidden) closeCart(); });
-    $("[data-checkout]").addEventListener("click", onCheckout);
-    $("[data-back-cart]").addEventListener("click", function () { state.step = "cart"; $("[data-checkout-error]").hidden = true; renderCart(); });
-    $("[data-checkout-form]").addEventListener("submit", function (e) { e.preventDefault(); onCheckout(); });
-    prefillForm();
-    if (/pedido=fallido/.test(location.search)) toast("Tu pago no se completó. Tu carrito sigue guardado.");
+    if (PAGE === "checkout") {
+      $("[data-checkout-form]").addEventListener("submit", pay);
+      prefill();
+      if (/pedido=fallido/.test(location.search)) toast("Tu pago no se completó. Puedes intentarlo de nuevo.");
+    } else {
+      $$("[data-open-cart]").forEach(function (b) { b.addEventListener("click", openCart); });
+      bindClose(document);
+      document.addEventListener("keydown", function (e) { var d = $("[data-drawer]"); if (e.key === "Escape" && d && !d.hidden) closeCart(); });
+      var go = $("[data-go-checkout]");
+      if (go) go.addEventListener("click", function (e) { if (!validLines().length) e.preventDefault(); });
+    }
 
     var notice = $("[data-catalog-notice]");
     try {
       await loadCatalog();
-      if (state.catalog.vista_previa && state.catalog.aviso_vista_previa) { notice.textContent = state.catalog.aviso_vista_previa; notice.hidden = false; }
-      if (!state.products.length) { notice.textContent = "Estamos preparando nuestro catálogo. Escríbenos y te ayudamos con tu pedido."; notice.hidden = false; }
+      if (notice && state.catalog.vista_previa && state.catalog.aviso_vista_previa) { notice.textContent = state.catalog.aviso_vista_previa; notice.hidden = false; }
     } catch (e) {
-      notice.textContent = "No pudimos cargar los productos. Recarga la página o escríbenos.";
-      notice.hidden = false;
+      if (notice) { notice.textContent = "No pudimos cargar los productos. Recarga la página o escríbenos."; notice.hidden = false; }
     }
-    renderFilters();
-    renderProducts();
-    renderCart();
+    if (PAGE !== "checkout") { renderFilters(); renderProducts(); }
+    render();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();

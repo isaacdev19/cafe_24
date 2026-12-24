@@ -176,7 +176,7 @@ $mpOrder = [
         'online' => [
             'success_url' => $site . '/gracias/?estado=aprobado',
             'pending_url' => $site . '/gracias/?estado=pendiente',
-            'failure_url' => $site . '/?pedido=fallido#tienda',
+            'failure_url' => $site . '/checkout/?pedido=fallido',
             'auto_return' => 'approved',
         ],
     ],
