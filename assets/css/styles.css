@@ -398,3 +398,67 @@ h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .hero__img img:first-child { animation: none; } }
 .hero { min-height: auto; }
 .hero h1 { text-wrap: balance; }
+
+/* ================= Fondos con textura y luz ================= */
+:root {
+  --grano: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.85%22%20numOctaves%3D%223%22%20stitchTiles%3D%22stitch%22/%3E%3CfeColorMatrix%20values%3D%220%200%200%200%200.38%20%200%200%200%200%200.29%20%200%200%200%200%200.19%20%200%200%200%20.10%200%22/%3E%3C/filter%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20filter%3D%22url%28%23n%29%22/%3E%3C/svg%3E");
+  --grano-claro: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22220%22%20height%3D%22220%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.85%22%20numOctaves%3D%223%22%20stitchTiles%3D%22stitch%22/%3E%3CfeColorMatrix%20values%3D%220%200%200%200%201%20%200%200%200%200%201%20%200%200%200%200%201%20%200%200%200%20.05%200%22/%3E%3C/filter%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20filter%3D%22url%28%23n%29%22/%3E%3C/svg%3E");
+  --granos: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22180%22%20height%3D%22180%22%3E%3Cg%20transform%3D%22translate%2830%2036%29%20rotate%28-25%29%22%20fill%3D%22%239B774C%22%20fill-opacity%3D%22.13%22%3E%3Cellipse%20rx%3D%229%22%20ry%3D%2213%22/%3E%3Cpath%20d%3D%22M0-12c-4%206%204%2012%200%2024%22%20stroke%3D%22%23F8F3E8%22%20stroke-opacity%3D%22.9%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28120%2024%29%20rotate%2840%29%22%20fill%3D%22%239B774C%22%20fill-opacity%3D%22.10%22%3E%3Cellipse%20rx%3D%229%22%20ry%3D%2213%22/%3E%3Cpath%20d%3D%22M0-12c-4%206%204%2012%200%2024%22%20stroke%3D%22%23F8F3E8%22%20stroke-opacity%3D%22.9%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28150%20110%29%20rotate%28-60%29%22%20fill%3D%22%239B774C%22%20fill-opacity%3D%22.12%22%3E%3Cellipse%20rx%3D%229%22%20ry%3D%2213%22/%3E%3Cpath%20d%3D%22M0-12c-4%206%204%2012%200%2024%22%20stroke%3D%22%23F8F3E8%22%20stroke-opacity%3D%22.9%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%2870%20140%29%20rotate%2815%29%22%20fill%3D%22%239B774C%22%20fill-opacity%3D%22.10%22%3E%3Cellipse%20rx%3D%229%22%20ry%3D%2213%22/%3E%3Cpath%20d%3D%22M0-12c-4%206%204%2012%200%2024%22%20stroke%3D%22%23F8F3E8%22%20stroke-opacity%3D%22.9%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%2890%2080%29%20rotate%2880%29%22%20fill%3D%22%23004C37%22%20fill-opacity%3D%22.06%22%3E%3Cellipse%20rx%3D%229%22%20ry%3D%2213%22/%3E%3Cpath%20d%3D%22M0-12c-4%206%204%2012%200%2024%22%20stroke%3D%22%23F8F3E8%22%20stroke-opacity%3D%22.9%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22/%3E%3C/g%3E%3C/svg%3E");
+  --granos-verde: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22200%22%20height%3D%22200%22%3E%3Cg%20transform%3D%22translate%2834%2040%29%20rotate%28-25%29%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%22.05%22%3E%3Cellipse%20rx%3D%229%22%20ry%3D%2213%22/%3E%3Cpath%20d%3D%22M0-12c-4%206%204%2012%200%2024%22%20stroke%3D%22%23004C37%22%20stroke-opacity%3D%22.9%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28130%2030%29%20rotate%2840%29%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%22.05%22%3E%3Cellipse%20rx%3D%229%22%20ry%3D%2213%22/%3E%3Cpath%20d%3D%22M0-12c-4%206%204%2012%200%2024%22%20stroke%3D%22%23004C37%22%20stroke-opacity%3D%22.9%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28165%20125%29%20rotate%28-60%29%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%22.05%22%3E%3Cellipse%20rx%3D%229%22%20ry%3D%2213%22/%3E%3Cpath%20d%3D%22M0-12c-4%206%204%2012%200%2024%22%20stroke%3D%22%23004C37%22%20stroke-opacity%3D%22.9%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%2870%20150%29%20rotate%2815%29%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%22.05%22%3E%3Cellipse%20rx%3D%229%22%20ry%3D%2213%22/%3E%3Cpath%20d%3D%22M0-12c-4%206%204%2012%200%2024%22%20stroke%3D%22%23004C37%22%20stroke-opacity%3D%22.9%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28105%2092%29%20rotate%2880%29%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%22.05%22%3E%3Cellipse%20rx%3D%229%22%20ry%3D%2213%22/%3E%3Cpath%20d%3D%22M0-12c-4%206%204%2012%200%2024%22%20stroke%3D%22%23004C37%22%20stroke-opacity%3D%22.9%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22/%3E%3C/g%3E%3C/svg%3E");
+  --rayas: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2214%22%20height%3D%2214%22%3E%3Cpath%20d%3D%22M0%2014L14%200%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%22.07%22%20stroke-width%3D%223%22/%3E%3C/svg%3E");
+}
+/* Papel cálido en toda la página */
+body { background-color: var(--crema); background-image: var(--grano); background-size: 220px; background-attachment: fixed; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(60% 45% at 85% 5%, rgba(155,119,76,.14), transparent 70%),
+              radial-gradient(50% 40% at 0% 60%, rgba(0,76,55,.06), transparent 70%); }
+/* Portada: halo cálido detrás de la foto y granos sueltos */
+.hero { position: relative; isolation: isolate; }
+.hero::before { content: ""; position: absolute; inset: -40px 0 -80px; z-index: -1; pointer-events: none;
+  background: radial-gradient(38% 55% at 72% 50%, rgba(155,119,76,.22), transparent 72%), var(--granos);
+  background-size: auto, 180px;
+  -webkit-mask-image: radial-gradient(ellipse 55% 60% at 72% 50%, #000 35%, transparent 78%); mask-image: radial-gradient(ellipse 55% 60% at 72% 50%, #000 35%, transparent 78%); }
+.hero__img { box-shadow: 0 30px 60px -20px rgba(29,42,36,.35), 0 0 0 10px rgba(255,255,255,.55); }
+/* Beneficios: tarjeta flotante */
+.benefits { box-shadow: 0 18px 40px -18px rgba(29,42,36,.18); border: 1px solid rgba(155,119,76,.14); }
+/* Tienda: franja crema más profunda con granos muy suaves */
+.shop { position: relative; isolation: isolate; margin-top: 64px; }
+.shop::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(239,230,211,0) 0%, rgba(239,230,211,.95) 14%, rgba(239,230,211,.95) 86%, rgba(239,230,211,0) 100%), var(--granos);
+  background-size: auto, 180px; }
+/* Nuestro café: verde profundo con luz y granos */
+.story { position: relative; isolation: isolate; overflow: clip;
+  background-color: var(--verde);
+  background-image: radial-gradient(55% 80% at 15% 50%, rgba(255,255,255,.10), transparent 70%),
+                    radial-gradient(40% 60% at 100% 0%, rgba(155,119,76,.35), transparent 70%),
+                    var(--granos-verde), var(--grano-claro);
+  background-size: auto, auto, 200px, 220px; }
+.story::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px;
+  background: linear-gradient(90deg, var(--cafe), var(--cafe-claro), var(--cafe)); opacity: .9; }
+/* Cómo pedir: emblema gigante de marca de agua */
+.steps { position: relative; isolation: isolate; overflow: clip; }
+.steps::before { content: ""; position: absolute; z-index: -1; pointer-events: none; width: 560px; height: 560px; right: -140px; top: 40px;
+  background: url("../img/emblema.svg") center / contain no-repeat; opacity: .05; }
+.steps__list li { border: 1px solid rgba(155,119,76,.14); box-shadow: 0 14px 34px -20px rgba(29,42,36,.22); }
+/* Mayoristas: café con rayas finas y luz */
+.cta { position: relative; overflow: hidden;
+  background-color: var(--cafe);
+  background-image: radial-gradient(60% 120% at 100% 0%, rgba(255,255,255,.18), transparent 60%),
+                    radial-gradient(50% 100% at 0% 100%, rgba(0,56,42,.35), transparent 70%),
+                    var(--rayas), var(--grano-claro);
+  background-size: auto, auto, 14px, 220px; box-shadow: 0 24px 50px -24px rgba(90,60,30,.55); }
+/* Pie de página: verde oscuro con grano */
+.footer { background-color: var(--verde-oscuro);
+  background-image: radial-gradient(50% 70% at 90% 0%, rgba(155,119,76,.18), transparent 70%), var(--granos-verde), var(--grano-claro);
+  background-size: auto, 200px, 220px; }
+.topbar { background-image: linear-gradient(90deg, var(--verde-oscuro), var(--verde) 50%, var(--verde-oscuro)); }
+/* Finalizar compra */
+.checkout { position: relative; isolation: isolate; }
+.checkout::before { content: ""; position: absolute; inset: 0 0 auto; height: 420px; z-index: -1; pointer-events: none;
+  background: radial-gradient(50% 80% at 80% 0%, rgba(155,119,76,.16), transparent 70%); }
+@media (max-width: 960px) {
+  .hero::before { -webkit-mask-image: radial-gradient(ellipse 90% 45% at 50% 28%, #000 40%, transparent 80%); mask-image: radial-gradient(ellipse 90% 45% at 50% 28%, #000 40%, transparent 80%); background: radial-gradient(70% 40% at 50% 25%, rgba(155,119,76,.22), transparent 72%), var(--granos); background-size: auto, 150px; }
+  .steps::before { width: 340px; height: 340px; right: -120px; top: auto; bottom: -60px; }
+  .shop { margin-top: 40px; }
+  body { background-attachment: scroll; }
+}
