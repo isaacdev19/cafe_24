@@ -9,11 +9,13 @@
   <meta property="og:title" content="Café 24 · Café recién molido, directo a tu taza">
   <meta property="og:description" content="Elige presentación y molienda y recíbelo en casa o en tu oficina.">
   <meta property="og:type" content="website">
-  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="icon" type="image/png" href="assets/img/favicon.png?v=20261224">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/styles.css?v=6">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261224">
+  <link rel="preload" as="image" href="assets/img/hero.webp?v=20261224" fetchpriority="high">
+  <script>document.documentElement.classList.add("js");</script>
 </head>
 <body data-page="tienda">
   <a class="skip" href="#tienda">Ir a la tienda</a>
@@ -27,7 +29,7 @@
   <header class="header" id="inicio">
     <div class="container header__inner">
       <a class="logo" href="#inicio" aria-label="Café 24, inicio">
-        <img src="assets/img/emblema.svg" alt="" width="52" height="52">
+        <img src="assets/img/emblema.svg?v=20261224" alt="" width="52" height="52">
         <span class="logo__text"><strong>CAFÉ 24</strong><em>El Sabor del Tiempo</em></span>
       </a>
       <nav class="nav" id="nav" aria-label="Principal">
@@ -70,8 +72,8 @@
         </div>
         <div class="hero__media">
           <div class="hero__img">
-            <img src="assets/img/hero.jpg?v=4" alt="Bolsa de Café 24 Blend de 250 g y caja de drips de café" width="1100" height="1100" onerror="this.closest('.hero__img').classList.add('is-fallback'); this.remove();">
-            <img class="hero__fallback-logo" src="assets/img/emblema-negativo.svg" alt="" aria-hidden="true">
+            <img src="assets/img/hero.webp?v=20261224" fetchpriority="high" alt="Bolsa de Café 24 Blend de 250 g y caja de drips de café" width="1100" height="1100" onerror="this.closest('.hero__img').classList.add('is-fallback'); this.remove();">
+            <img class="hero__fallback-logo" src="assets/img/emblema-negativo.svg?v=20261224" alt="" aria-hidden="true">
           </div>
           <div class="badge">
             <span class="badge__icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></svg></span>
@@ -82,7 +84,7 @@
     </section>
 
     <section class="container" aria-label="Beneficios">
-      <ul class="benefits">
+      <ul class="benefits reveal">
         <li><span class="benefit__icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></span><span><strong>100% colombiano</strong><small>Cafés de origen seleccionados</small></span></li>
         <li><span class="benefit__icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></svg></span><span><strong>Recién molido</strong><small>Molemos tu café justo antes de enviarlo</small></span></li>
         <li><span class="benefit__icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg></span><span><strong>Envíos a todo el país</strong><small>Recíbelo en la puerta de tu casa</small></span></li>
@@ -92,7 +94,7 @@
 
     <section class="shop" id="tienda">
       <div class="container">
-        <div class="section-head section-head--row">
+        <div class="section-head section-head--row reveal">
           <div>
             <p class="eyebrow">Tienda</p>
             <h2>Nuestro café</h2>
@@ -100,16 +102,24 @@
           </div>
           <div class="filters" role="tablist" aria-label="Filtrar productos" data-filters></div>
         </div>
-        <div class="grid" data-products aria-live="polite">
-          <div class="card card--skeleton"></div><div class="card card--skeleton"></div><div class="card card--skeleton"></div><div class="card card--skeleton"></div>
+        <div class="grid is-pair" data-products aria-live="polite">
+          <article class="card">
+            <div class="card__media"><img src="/assets/img/blend-250g.webp?v=20261224" alt="Blend Caturra/Castillo" width="1000" height="1000" loading="lazy"><span class="ribbon">Recién molido</span></div>
+            <div class="card__body"><h3>Blend Caturra/Castillo</h3><p class="card__desc">Afrutado, cítrico de naranja, té verde, caramelo, cuerpo cremoso y final achocolatado</p><p class="card__desc"><strong>Moliendas:</strong> Grano entero, Para greca / Moka, Filtro / goteo, Prensa francesa</p><div class="card__buy"><div class="card__price"><strong>$ 27.000</strong><small>COP · 250 g</small></div></div></div>
+          </article>
+          <article class="card">
+            <div class="card__media"><img src="/assets/img/drips-10.webp?v=20261224" alt="Drips de café · Blend Caturra/Castillo" width="1000" height="1000" loading="lazy"><span class="ribbon">Nuevo</span></div>
+            <div class="card__body"><h3>Drips de café · Blend Caturra/Castillo</h3><p class="card__desc">Caja de 10 drips de 10 g, fáciles de usar y almacenar. Nuestro blend afrutado, con notas de naranja, caramelo y final achocolatado, listo en cualquier lugar.</p><div class="card__buy"><div class="card__price"><strong>$ 35.000</strong><small>COP · Caja x 10 drips</small></div></div></div>
+          </article>
         </div>
+        <noscript><p class="notice">Para comprar en línea activa JavaScript en tu navegador, o escríbenos a comercial@cafe24.com.co.</p></noscript>
         <p class="notice" data-catalog-notice hidden></p>
       </div>
     </section>
 
     <section class="story" id="esencia">
-      <div class="container story__inner">
-        <img class="story__logo" src="assets/img/emblema-negativo.svg" alt="Emblema de Café 24" width="320" height="320" loading="lazy">
+      <div class="container story__inner reveal">
+        <img class="story__logo" src="assets/img/emblema-negativo.svg?v=20261224" alt="Emblema de Café 24" width="320" height="320" loading="lazy">
         <div>
           <p class="eyebrow eyebrow--light">Nuestra esencia</p>
           <h2>Celebramos la importancia de tomarse un descanso y compartir momentos de camaradería.</h2>
@@ -121,11 +131,11 @@
 
     <section class="steps" id="como-pedir">
       <div class="container">
-        <div class="section-head section-head--center">
+        <div class="section-head section-head--center reveal">
           <p class="eyebrow">Cómo pedir</p>
           <h2>Tu café en 3 pasos</h2>
         </div>
-        <ol class="steps__list">
+        <ol class="steps__list reveal">
           <li><span class="step__num">1</span><h3>Elige tu café</h3><p>Escoge tu bolsa de 250 g con la molienda que prefieras o tu caja de drips, y agrégala al carrito.</p></li>
           <li><span class="step__num">2</span><h3>Paga seguro</h3><p>Paga con tarjeta, PSE, Efecty o tu cuenta Mercado Pago en su página segura.</p></li>
           <li><span class="step__num">3</span><h3>Recíbelo en casa</h3><p>Te avisamos cuando tu pedido vaya en camino para que lo sigas hasta tu puerta.</p></li>
@@ -134,7 +144,7 @@
     </section>
 
     <section class="container cta-wrap">
-      <div class="cta">
+      <div class="cta reveal">
         <div>
           <h2>¿Café para tu oficina, restaurante o evento?</h2>
           <p>Armamos pedidos al por mayor y planes de suscripción mensual con precio especial.</p>
@@ -148,7 +158,7 @@
     <div class="container">
       <div class="footer__cols">
         <div class="footer__brand">
-          <img src="assets/img/emblema-negativo.svg" alt="Café 24" width="112" height="112" loading="lazy">
+          <img src="assets/img/emblema-negativo.svg?v=20261224" alt="Café 24" width="112" height="112" loading="lazy">
           <p class="tagline tagline--light">El Sabor del Tiempo</p>
           <p>Café colombiano recién molido para tus mejores pausas.</p>
         </div>
@@ -202,7 +212,7 @@
 
   <div class="toast" data-toast role="status" aria-live="polite" hidden></div>
 
-  <script src="assets/js/config.js?v=3"></script>
-  <script src="assets/js/app.js?v=5"></script>
+  <script defer src="assets/js/config.js?v=20261224"></script>
+  <script defer src="assets/js/app.js?v=20261224"></script>
 </body>
 </html>

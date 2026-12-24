@@ -287,7 +287,14 @@ h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
   .footer__brand, .footer__cols > div:last-child { grid-column: 1 / -1; }
   .footer__legal { flex-direction: column; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+/* Movimiento reducido: solo se apagan los efectos intrusivos (desplazamientos grandes y bucles).
+   Los cambios de color, sombras y entradas suaves se mantienen. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .card--skeleton { animation: none; }
+  .js .reveal { transform: none; }
+  .card:hover, .btn:hover { transform: none; }
+}
 
 /* Formulario de envío (checkout) */
 .checkout-form { display: flex; flex-direction: column; gap: 14px; padding-top: 20px; padding-bottom: 20px; }
@@ -374,3 +381,20 @@ h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
   .panel, .summary__card { padding: 20px; }
   .secure { font-size: 13px; }
 }
+
+/* ---------- Entradas suaves al hacer scroll ---------- */
+.js .reveal { opacity: 0; transform: translateY(28px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0s); }
+.js .reveal.is-visible { opacity: 1; transform: none; }
+
+/* ---------- Tarjetas: elevación al pasar el mouse ---------- */
+.card { transition: transform .3s cubic-bezier(.2,.7,.2,1), box-shadow .3s ease; }
+@media (hover: hover) {
+  .card:hover { transform: translateY(-6px); box-shadow: 0 18px 40px rgba(0, 51, 33, .12); }
+  .card:hover .card__media > img:first-child { transform: scale(1.04); }
+}
+/* Portada: los productos flotan suavemente */
+.hero__img img:first-child { animation: heroFloat 7s ease-in-out infinite; transform-origin: 50% 80%; }
+@keyframes heroFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .hero__img img:first-child { animation: none; } }
+.hero { min-height: auto; }
+.hero h1 { text-wrap: balance; }

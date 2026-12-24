@@ -35,6 +35,27 @@
   function lineKey(l) { return l.producto + "|" + l.presentacion + "|" + l.molienda; }
   function lineDetail(l) { return [l.presentacion, l.molienda].filter(Boolean).join(" · "); }
 
+  function safe(name, fn) {
+    try { return fn(); } catch (e) { if (window.console) console.warn("Café 24 · " + name + ":", e); }
+  }
+
+  /* ---------- entradas suaves al hacer scroll ---------- */
+  var revealIO = null;
+  function initReveal(root) {
+    var items = $$(".reveal:not([data-reveal-bound])", root || document);
+    if (!items.length) return;
+    items.forEach(function (el) { el.setAttribute("data-reveal-bound", "1"); });
+    if (!("IntersectionObserver" in window)) { items.forEach(function (el) { el.classList.add("is-visible"); }); return; }
+    if (!revealIO) {
+      revealIO = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("is-visible"); revealIO.unobserve(e.target); } });
+      }, { threshold: 0.01, rootMargin: "0px 0px -2% 0px" });
+    }
+    items.forEach(function (el) { revealIO.observe(el); });
+    // Red de seguridad: nada se queda oculto aunque el observador falle
+    setTimeout(function () { items.forEach(function (el) { el.classList.add("is-visible"); }); }, 6000);
+  }
+
   /* ---------- contacto y menú ---------- */
   function setupContactLinks() {
     $$("[data-whatsapp]").forEach(function (a) {
@@ -163,7 +184,7 @@
         '</select><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></label>'
       : "";
     var img = p.imagen ? '<img src="' + esc(asset(p.imagen)) + '" alt="' + esc(p.nombre) + '" loading="lazy" onerror="this.parentNode.classList.add(\'is-empty\'); this.remove();">' : "";
-    return '<article class="card" data-product="' + esc(p.id) + '">' +
+    return '<article class="card reveal" style="--d:' + (cardHTML.i++ * 0.08) + 's" data-product="' + esc(p.id) + '">' +
       '<div class="card__media' + (p.imagen ? "" : " is-empty") + '">' + img + '<img class="card__placeholder" src="/assets/img/emblema.svg" alt="" aria-hidden="true">' +
       (p.etiqueta ? '<span class="ribbon">' + esc(p.etiqueta) + "</span>" : "") + "</div>" +
       '<div class="card__body"><h3>' + esc(p.nombre) + "</h3>" +
@@ -173,6 +194,7 @@
       '<button type="button" class="btn btn--primary btn--sm" data-add><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Agregar</button></div>' +
       "</div></article>";
   }
+  cardHTML.i = 0;
   function cardSelection(card, p) {
     var active = $(".size-chip.is-active", card);
     var pres = active ? active.getAttribute("data-pres") : (p.presentaciones[0] && p.presentaciones[0].nombre);
@@ -187,6 +209,7 @@
   function renderProducts() {
     var grid = $("[data-products]"); if (!grid) return;
     var items = state.products.filter(function (p) { return state.filter === "all" || p.categoria === state.filter; });
+    cardHTML.i = 0;
     grid.innerHTML = items.map(cardHTML).join("");
     grid.classList.toggle("is-single", items.length === 1);
     grid.classList.toggle("is-pair", items.length === 2);
@@ -207,6 +230,7 @@
         openCart();
       });
     });
+    initReveal(grid);
   }
 
   function renderDrawer() {
@@ -311,8 +335,9 @@
   }
 
   async function init() {
-    setupContactLinks();
-    setupMenu();
+    safe("contacto", setupContactLinks);
+    safe("menú", setupMenu);
+    safe("animaciones", function () { initReveal(document); });
     if (PAGE === "checkout") {
       $("[data-checkout-form]").addEventListener("submit", pay);
       prefill();
@@ -332,8 +357,8 @@
     } catch (e) {
       if (notice) { notice.textContent = "No pudimos cargar los productos. Recarga la página o escríbenos."; notice.hidden = false; }
     }
-    if (PAGE !== "checkout") { renderFilters(); renderProducts(); }
-    render();
+    if (PAGE !== "checkout") { safe("filtros", renderFilters); safe("productos", renderProducts); }
+    safe("carrito", render);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();

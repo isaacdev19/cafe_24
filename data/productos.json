@@ -14,7 +14,7 @@
       "nombre": "Blend Caturra/Castillo",
       "descripcion": "Afrutado, cítrico de naranja, té verde, caramelo, cuerpo cremoso y final achocolatado",
       "etiqueta": "Recién molido",
-      "imagen": "assets/img/blend-250g.jpg?v=2",
+      "imagen": "assets/img/blend-250g.webp?v=20261224",
       "categoria": "Café",
       "activo": true,
       "presentaciones": [
@@ -35,7 +35,7 @@
       "nombre": "Drips de café · Blend Caturra/Castillo",
       "descripcion": "Caja de 10 drips de 10 g, fáciles de usar y almacenar. Nuestro blend afrutado, con notas de naranja, caramelo y final achocolatado, listo en cualquier lugar.",
       "etiqueta": "Nuevo",
-      "imagen": "assets/img/drips-10.jpg",
+      "imagen": "assets/img/drips-10.webp?v=20261224",
       "categoria": "Café",
       "activo": true,
       "presentaciones": [
