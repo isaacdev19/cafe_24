@@ -158,11 +158,12 @@ $mpOrder = [
     'processing_mode'    => 'manual',
     'total_amount'       => $amount($total),
     'external_reference' => $ref,
-    'payer'              => [
+    // Mercado Pago rechaza un apellido vacío: si el cliente escribió un solo nombre, no se envía.
+    'payer'              => array_filter([
         'email'      => $cliente['email'],
         'first_name' => $nameParts[0],
-        'last_name'  => $nameParts[1] ?? '',
-    ],
+        'last_name'  => trim($nameParts[1] ?? ''),
+    ], static fn($v) => $v !== ''),
     'items'              => $mpItems,
     'config'             => [
         'online' => [
