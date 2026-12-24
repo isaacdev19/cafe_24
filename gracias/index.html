@@ -30,12 +30,17 @@
       var estado = q.get("estado") || "";
       var mp = q.get("collection_status") || q.get("status") || "";
       var ref = q.get("external_reference") || "";
+      // Un pago rechazado o cancelado no debe ver "Pago recibido": vuelve a Finalizar compra.
+      if (mp === "rejected" || mp === "cancelled" || mp === "null") {
+        location.replace("/checkout/?pedido=fallido");
+        return;
+      }
       var pending = estado === "pendiente" || mp === "pending" || mp === "in_process";
       if (pending) {
         document.querySelector("[data-status]").textContent = "Pago pendiente";
         document.querySelector("[data-status]").classList.add("is-pending");
         document.querySelector("[data-title]").textContent = "Tu pedido está reservado";
-        document.querySelector("[data-text]").textContent = "Tu pago está en proceso. Si elegiste Efecty, paga en cualquier punto con el código que te dio Mercado Pago. Apenas se confirme el pago te escribiremos al correo y preparamos tu café.";
+        document.querySelector("[data-text]").textContent = "Tu pago está en proceso. Si elegiste Efecty, paga en cualquier punto con el código que te dio Mercado Pago. Tienes hasta la fecha límite que aparece en tu comprobante; si no pagas a tiempo, el pedido se cancela. Apenas se confirme el pago te escribiremos al correo y preparamos tu café.";
       }
       if (/^C24-\d{6}-[A-F0-9]{6}$/.test(ref)) {
         var el = document.querySelector("[data-ref]");
