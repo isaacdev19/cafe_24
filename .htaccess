@@ -39,6 +39,13 @@ RedirectMatch 404 /\.git
   Header always set X-Frame-Options "SAMEORIGIN"
 </IfModule>
 
+# ----- Sitio de prueba: que Google no lo muestre -----
+<IfModule mod_headers.c>
+  <If "%{HTTP_HOST} =~ /^prueba\./">
+    Header always set X-Robots-Tag "noindex, nofollow"
+  </If>
+</IfModule>
+
 # ----- Tipos de archivo correctos -----
 <IfModule mod_mime.c>
   AddType image/webp .webp

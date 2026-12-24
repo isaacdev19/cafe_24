@@ -334,7 +334,19 @@
     if (PAGE === "checkout") renderCheckout(); else renderDrawer();
   }
 
+  function initTestBanner() {
+    if (!/^prueba\./i.test(location.hostname)) return;
+    var meta = document.createElement("meta"); meta.name = "robots"; meta.content = "noindex, nofollow";
+    document.head.appendChild(meta);
+    var bar = document.createElement("div");
+    bar.className = "test-banner";
+    bar.textContent = "Sitio de prueba · Los cambios aquí no son visibles para los clientes · Los pagos son de prueba";
+    document.body.insertBefore(bar, document.body.firstChild);
+    document.title = "[PRUEBA] " + document.title;
+  }
+
   async function init() {
+    safe("aviso de prueba", initTestBanner);
     safe("contacto", setupContactLinks);
     safe("menú", setupMenu);
     safe("animaciones", function () { initReveal(document); });
