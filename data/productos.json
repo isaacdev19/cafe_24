@@ -14,7 +14,7 @@
       "nombre": "Blend Caturra/Castillo",
       "descripcion": "Afrutado, cítrico de naranja, té verde, caramelo, cuerpo cremoso y final achocolatado",
       "etiqueta": "Recién molido",
-      "imagen": "assets/img/blend-250g.jpg",
+      "imagen": "assets/img/blend-250g.jpg?v=2",
       "categoria": "Café",
       "activo": true,
       "presentaciones": [
