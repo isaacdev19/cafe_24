@@ -51,8 +51,12 @@ function c24_envia_decode(string $raw, int $status): array
         throw new RuntimeException('Envia respondió ' . $status . ' sin JSON: ' . mb_substr(trim(strip_tags($raw)), 0, 160));
     }
     if (($data['meta'] ?? '') === 'error' || $status >= 400) {
-        $e = $data['error'] ?? $data;
-        throw new RuntimeException('Envia ' . $status . ' [' . ($e['code'] ?? '?') . '] ' . mb_substr((string) ($e['message'] ?? $e['description'] ?? ''), 0, 240));
+        $e = is_array($data['error'] ?? null) ? $data['error'] : $data;
+        $msg = (string) ($e['message'] ?? $e['description'] ?? (is_string($data['error'] ?? null) ? $data['error'] : ''));
+        if ($status === 401) {
+            $msg = 'clave rechazada (revisa que la clave de Envia sea del mismo ambiente que las direcciones: pruebas o producción) ' . $msg;
+        }
+        throw new RuntimeException('Envia ' . $status . ' [' . ($e['code'] ?? '?') . '] ' . mb_substr($msg, 0, 240));
     }
     return $data;
 }
@@ -106,7 +110,12 @@ function c24_envia_transportadoras(): array
     if ($hit = c24_cache_get('transportadoras', 86400)) {
         return $hit;
     }
-    $res = c24_envia_request('GET', rtrim($cfg['envia_queries_base'], '/') . '/available-carrier/CO/0/1', null, true, 12);
+    try {
+        $res = c24_envia_request('GET', rtrim($cfg['envia_queries_base'], '/') . '/available-carrier/CO/0/1', null, true, 12);
+    } catch (Throwable $e) {
+        c24_log('envia transportadoras: ' . $e->getMessage() . ' (se usan las principales de Colombia)');
+        return ['servientrega', 'interrapidisimo', 'coordinadora', 'tcc', 'deprisa', 'envia'];
+    }
     $names = [];
     foreach (($res['data'] ?? []) as $c) {
         if (!empty($c['name'])) {
@@ -219,6 +228,8 @@ function c24_envia_cotizar(array $destino, array $paquete): array
 
     $rates = [];
     $seen = [];
+    $answered = 0;
+    $lastError = '';
     foreach ($handles as $carrier => $ch) {
         $raw = (string) curl_multi_getcontent($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -228,8 +239,10 @@ function c24_envia_cotizar(array $destino, array $paquete): array
             $res = c24_envia_decode($raw, $status);
         } catch (Throwable $e) {
             c24_log('envia cotizar ' . $carrier . ': ' . $e->getMessage());
+            $lastError = $e->getMessage();
             continue;
         }
+        $answered++;
         foreach (($res['data'] ?? []) as $r) {
             $currency = strtoupper((string) ($r['currency'] ?? ''));
             $price = (float) ($r['totalPrice'] ?? 0);
@@ -251,6 +264,10 @@ function c24_envia_cotizar(array $destino, array $paquete): array
         }
     }
     curl_multi_close($mh);
+    if ($answered === 0) {
+        // Ninguna transportadora respondió bien (clave rechazada, Envia caído...): es un error, no "sin cobertura".
+        throw new RuntimeException('Ninguna transportadora respondió. Último error: ' . $lastError);
+    }
     usort($rates, static fn($a, $b) => $a['price'] <=> $b['price']);
     return $rates;
 }

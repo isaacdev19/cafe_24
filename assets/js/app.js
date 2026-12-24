@@ -342,8 +342,10 @@
         }
         ship.mode = "envia";
         if (!res.ok) {
-          ship.key = "";
-          shipBox('<p class="ship__msg is-error">' + esc(d.mensaje || "No pudimos cotizar el envío. Revisa la ciudad e intenta de nuevo.") + "</p>");
+          // No se reintenta solo: el cliente cambia la ciudad o pulsa "Intentar de nuevo".
+          shipBox('<p class="ship__msg is-error">' + esc(d.mensaje || "No pudimos cotizar el envío. Revisa la ciudad e intenta de nuevo.") + "</p>" +
+            (d.error === "ciudad" ? "" : '<button type="button" class="link-btn ship__retry" data-ship-retry>Intentar de nuevo</button>'));
+          bindRetry();
           if (d.error === "ciudad") form.elements.ciudad.classList.add("is-invalid");
           renderCheckout();
           return;
@@ -358,10 +360,15 @@
       })
       .catch(function () {
         if (mySeq !== ship.seq) return;
-        ship.loading = false; ship.key = "";
-        shipBox('<p class="ship__msg is-error">No pudimos conectar para cotizar el envío. Revisa tu conexión.</p>');
+        ship.loading = false;
+        shipBox('<p class="ship__msg is-error">No pudimos conectar para cotizar el envío. Revisa tu conexión.</p><button type="button" class="link-btn ship__retry" data-ship-retry>Intentar de nuevo</button>');
+        bindRetry();
         renderCheckout();
       });
+  }
+  function bindRetry() {
+    var b = $("[data-ship-retry]");
+    if (b) b.addEventListener("click", function () { quoteShipping(true); });
   }
   function scheduleQuote(delay) {
     clearTimeout(ship.timer);

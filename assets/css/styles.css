@@ -487,3 +487,4 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .ship__tag { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--verde); background: var(--crema); padding: 2px 8px; border-radius: 999px; }
 .ship__price { font-weight: 700; font-size: 16px; color: var(--verde); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
+.ship__retry { margin-top: 10px; }
