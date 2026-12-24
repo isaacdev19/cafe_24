@@ -92,7 +92,9 @@ foreach ($rawItems as $ri) {
         }
     }
     $molienda = (string) ($ri['molienda'] ?? '');
-    if (!$pres || !in_array($molienda, $p['moliendas'], true)) {
+    $moliendas = $p['moliendas'] ?? [];
+    $moliendaOk = $moliendas ? in_array($molienda, $moliendas, true) : $molienda === '';
+    if (!$pres || !$moliendaOk) {
         c24_json(422, ['error' => 'carrito']);
     }
     $price = (int) $pres['precio'];
@@ -147,7 +149,7 @@ $amount = static function (int $v): string {
 $mpItems = [];
 foreach ($items as $it) {
     $mpItems[] = [
-        'title'         => mb_substr($it['producto'] . ' · ' . $it['presentacion'] . ' · ' . $it['molienda'], 0, 120),
+        'title'         => mb_substr(implode(' · ', array_filter([$it['producto'], $it['presentacion'], $it['molienda']])), 0, 120),
         'external_code' => $it['producto_id'],
         'quantity'      => $it['cantidad'],
         'unit_price'    => $amount($it['precio']),

@@ -133,6 +133,7 @@
     var items = state.products.filter(function (p) { return state.filter === "all" || p.categoria === state.filter; });
     grid.innerHTML = items.map(cardHTML).join("");
     grid.classList.toggle("is-single", items.length === 1);
+    grid.classList.toggle("is-pair", items.length === 2);
     $$(".card", grid).forEach(function (card) {
       var p = findProduct(card.getAttribute("data-product"));
       updateCard(card, p);
@@ -158,7 +159,8 @@
   function validLines() {
     return readCart().filter(function (l) {
       var p = findProduct(l.producto);
-      return p && priceOf(p, l.presentacion) != null && (p.moliendas || []).indexOf(l.molienda) !== -1;
+      var mol = p && (p.moliendas || []);
+      return p && priceOf(p, l.presentacion) != null && (mol.length ? mol.indexOf(l.molienda) !== -1 : !l.molienda);
     });
   }
   function writeCart(c) {
@@ -206,7 +208,7 @@
         var p = findProduct(l.producto), price = priceOf(p, l.presentacion), k = lineKey(l);
         return '<div class="line">' +
           '<div class="line__img">' + (p.imagen ? '<img src="' + esc(p.imagen) + '" alt="" loading="lazy">' : '<img src="assets/img/emblema.svg" alt="">') + "</div>" +
-          '<div class="line__info"><strong>' + esc(p.nombre) + "</strong><small>" + esc(l.presentacion + " · " + l.molienda) + "</small>" +
+          '<div class="line__info"><strong>' + esc(p.nombre) + "</strong><small>" + esc([l.presentacion, l.molienda].filter(Boolean).join(" · ")) + "</small>" +
           '<div class="qty"><button type="button" aria-label="Quitar uno" data-qty="' + esc(k) + '" data-d="-1">−</button><span>' + l.cantidad + '</span><button type="button" aria-label="Agregar uno" data-qty="' + esc(k) + '" data-d="1">+</button></div></div>' +
           '<div class="line__right"><strong>' + money(price * l.cantidad) + '</strong><button type="button" class="link-btn" data-remove="' + esc(k) + '">Quitar</button></div>' +
           "</div>";

@@ -223,11 +223,10 @@ function c24_order_summary(array $order): string
     $lines = [];
     foreach ($order['items'] as $item) {
         $lines[] = sprintf(
-            "- %d × %s (%s · %s): %s",
+            "- %d × %s (%s): %s",
             $item['cantidad'],
             $item['producto'],
-            $item['presentacion'],
-            $item['molienda'],
+            implode(' · ', array_filter([$item['presentacion'], $item['molienda']])),
             c24_money($item['precio'] * $item['cantidad'])
         );
     }

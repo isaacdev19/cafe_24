@@ -20,6 +20,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { scroll-behavior: smooth; }
 body { margin: 0; font-family: var(--font); font-size: 16px; line-height: 1.5; color: var(--tinta); background: var(--crema); -webkit-font-smoothing: antialiased; }
 body.no-scroll { overflow: hidden; }
@@ -217,7 +218,7 @@ h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
 .qty span { min-width: 20px; text-align: center; font-weight: 700; font-size: 14px; }
 
 /* Aviso */
-.toast { position: fixed; left: 50%; bottom: 24px; z-index: 70; transform: translate(-50%, 20px); opacity: 0; padding: 12px 20px; border-radius: 999px; background: var(--tinta); color: #fff; font-weight: 600; font-size: 15px; transition: all .25s ease; box-shadow: var(--sombra-alta); }
+.toast { position: fixed; left: 50%; top: 20px; z-index: 70; max-width: calc(100% - 40px); text-align: center; transform: translate(-50%, -20px); opacity: 0; padding: 12px 20px; border-radius: 999px; background: var(--tinta); color: #fff; font-weight: 600; font-size: 15px; transition: all .25s ease; box-shadow: var(--sombra-alta); }
 .toast.is-in { opacity: 1; transform: translate(-50%, 0); }
 
 /* Página de gracias */
@@ -326,3 +327,8 @@ h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
   .grid.is-single .card__price strong { font-size: 24px; }
 }
 .grid.is-single .card__buy { margin-top: 12px; padding-top: 20px; border-top: 1px solid var(--crema-oscuro); }
+
+/* Dos productos: dos columnas centradas */
+.grid.is-pair { grid-template-columns: repeat(2, 1fr); max-width: 920px; margin: 0 auto; gap: 32px; }
+.grid.is-pair .card__body h3 { font-size: 22px; }
+@media (max-width: 640px) { .grid.is-pair { grid-template-columns: 1fr; gap: 20px; } }
